@@ -7,7 +7,8 @@ namespace PowerClipboard;
 internal sealed class History
 {
     private const long MemoryLimit = 256L * 1024 * 1024;
-    private static string FileName => Path.Combine(Settings.Folder, "history.json");
+    private readonly string fileName;
+    private sealed record StoredEntry(DateTimeOffset Time, ClipFormat[] Formats);
     private readonly List<ClipEntry> entries = [];
     private readonly DispatcherTimer saveTimer;
     private readonly object disk = new();
@@ -20,23 +21,25 @@ internal sealed class History
     internal event Action? Changed;
     internal IReadOnlyList<ClipEntry> Entries => entries;
 
-    internal History(Settings settings)
+    internal History(Settings settings, string? directory = null)
     {
         this.settings = settings;
+        fileName = Path.Combine(directory ?? Settings.Folder, "history.json");
         saveTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         saveTimer.Tick += (_, _) => SavePending();
         if (settings.PersistHistory)
         {
             try
             {
-                using var input = File.OpenRead(FileName);
-                if (input.Length <= 384L * 1024 * 1024 && JsonSerializer.Deserialize<ClipEntry[]>(input) is { } stored)
+                using var input = File.OpenRead(fileName);
+                if (input.Length <= 384L * 1024 * 1024 && JsonSerializer.Deserialize<StoredEntry[]>(input) is { } stored)
                 {
                     foreach (var entry in stored)
                     {
                         if (entry.Formats is null || entry.Formats.Any(format => format.Data is null))
                             continue;
-                        if (Filter(entry) is { } accepted)
+                        var formats = entry.Formats.Where(format => settings.Includes(format.Kind)).ToArray();
+                        if (ClipboardFormats.CreateEntry(entry.Time, formats) is { } accepted)
                             entries.Add(accepted);
                     }
                 }
@@ -72,7 +75,7 @@ internal sealed class History
             saveTimer.Stop();
             lock (disk)
             {
-                File.Delete(FileName);
+                File.Delete(fileName);
                 settings = value;
             }
         }
@@ -128,14 +131,14 @@ internal sealed class History
         if (!dirty || !settings.PersistHistory)
             return;
         dirty = false;
-        var snapshot = entries.ToArray();
+        var snapshot = entries.Select(entry => new StoredEntry(entry.Time, entry.Formats)).ToArray();
         write = write.ContinueWith(_ =>
         {
             lock (disk)
             {
                 if (!settings.PersistHistory)
                     return;
-                try { Settings.WriteJson(FileName, snapshot); }
+                try { Settings.WriteJson(fileName, snapshot); }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
             }
         }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

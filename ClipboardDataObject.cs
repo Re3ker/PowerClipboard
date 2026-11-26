@@ -13,6 +13,9 @@ internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipE
     private const int AdvisesUnsupported = unchecked((int)0x80040003);
     private const TYMED Media = TYMED.TYMED_HGLOBAL | TYMED.TYMED_ISTREAM;
 
+    [DllImport("shlwapi.dll")]
+    private static extern nint SHCreateMemStream(byte[] bytes, uint length);
+
     private readonly (FORMATETC Descriptor, byte[] Bytes)[] items = Describe(formats, entry);
 
     private static (FORMATETC, byte[])[] Describe(IEnumerable<ClipFormat> formats, ClipEntry value)
@@ -46,23 +49,18 @@ internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipE
         var bytes = items[index].Bytes;
         bool stream = accepted.HasFlag(TYMED.TYMED_ISTREAM) &&
             (format.lindex >= 0 || !accepted.HasFlag(TYMED.TYMED_HGLOBAL));
-        nint memory = bytes.Length == 0 && stream ? 0 : Allocate(bytes);
         medium = new STGMEDIUM();
         if (stream)
         {
-            int result = ClipboardFormats.CreateStreamOnHGlobal(memory, true, out nint pointer);
-            if (result < 0)
-            {
-                if (memory != 0)
-                    ClipboardFormats.GlobalFree(memory);
-                Marshal.ThrowExceptionForHR(result);
-            }
+            nint pointer = SHCreateMemStream(bytes, (uint)bytes.Length);
+            if (pointer == 0)
+                throw new OutOfMemoryException();
             medium.tymed = TYMED.TYMED_ISTREAM;
             medium.unionmember = pointer;
             return;
         }
         medium.tymed = TYMED.TYMED_HGLOBAL;
-        medium.unionmember = memory;
+        medium.unionmember = Allocate(bytes);
     }
 
     public int QueryGetData(ref FORMATETC format)

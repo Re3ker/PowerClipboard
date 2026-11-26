@@ -29,6 +29,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args is ["--remove-autostart"])
+        {
+            Settings.RemoveOwnedAutoStart();
+            Shutdown();
+            return;
+        }
         instance = new Mutex(false, @"Local\PowerClipboard", out bool created);
         if (!created)
         {
@@ -58,14 +64,18 @@ public partial class App : Application
         trayIcon = (System.Drawing.Icon)icon.Clone();
         trayMenu = new Forms.ContextMenuStrip
         {
-            ForeColor = System.Drawing.Color.FromArgb(244, 239, 250),
-            Renderer = new Forms.ToolStripProfessionalRenderer(new TrayColors()) { RoundedEdges = false },
+            BackColor = TrayMenuRenderer.SurfaceColor,
+            ForeColor = TrayMenuRenderer.TextColor,
+            Renderer = new TrayMenuRenderer(),
+            Padding = new Forms.Padding(4),
             ShowImageMargin = false
         };
         trayMenu.Items.Add("Verlauf öffnen", null, (_, _) => Dispatcher.BeginInvoke(() => _ = OpenHistory(0, 0)));
         trayMenu.Items.Add("Einstellungen", null, (_, _) => Dispatcher.BeginInvoke(ShowSettings));
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
         trayMenu.Items.Add("Beenden", null, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()));
+        foreach (var item in trayMenu.Items.OfType<Forms.ToolStripMenuItem>())
+            item.Padding = new Forms.Padding(8, 3, 8, 3);
         tray = new Forms.NotifyIcon { Text = "PowerClipboard", Icon = trayIcon, ContextMenuStrip = trayMenu, Visible = true };
         tray.MouseDoubleClick += (_, args) =>
         {
@@ -77,6 +87,7 @@ public partial class App : Application
     private void ShowSettings()
     {
         if (closing) return;
+        popup?.Close();
         if (settingsWindow is null)
         {
             var window = new MainWindow(this);
@@ -91,24 +102,37 @@ public partial class App : Application
 
     private async Task OpenHistory(nint foreground, uint triggerKey)
     {
-        if (closing || applyingPaste || opening || popup is not null)
+        if (closing || applyingPaste || opening)
             return;
+        if (popup is { } existing)
+        {
+            if (triggerKey == 0)
+                return;
+            if (existing.SourceWindow == foreground || new WindowInteropHelper(existing).Handle == foreground)
+            {
+                existing.FocusSearch();
+                return;
+            }
+            existing.Close();
+        }
         opening = true;
         try
         {
             var target = PasteTarget.Capture(foreground);
-            var caret = Options.Position == MenuPosition.Input ? target?.Caret() : null;
-            var field = target is null ? null : await target.FindField();
+            var caret = Options.Position == MenuPosition.Caret ? target?.Caret() : null;
+            bool locateCaret = Options.Position == MenuPosition.Caret && caret is null;
+            var field = target is not null && (locateCaret || Options.PasteOnSelect)
+                ? await target.FindField(locateCaret)
+                : null;
             if (closing || foreground != 0 && WindowsNative.GetForegroundWindow() != foreground)
                 return;
-            var placement = MenuPlacement.Capture(Options.Position, foreground, caret ?? field?.Anchor);
+            var placement = MenuPlacement.Capture(Options.Position, foreground, caret ?? field?.Caret);
             var menu = new ClipboardPopup(history!, placement, Options.CopyOnSelect || Options.PasteOnSelect,
-                Options.Hotkey.Label, ShowSettings);
+                Options.Hotkey.Label, ShowSettings, foreground);
             popup = menu;
             menu.Closed += (_, _) => popup = null;
             menu.EntrySelected += entry => SelectEntry(menu, entry, target, field, triggerKey);
             menu.Show();
-            menu.Activate();
         }
         finally { opening = false; }
     }
@@ -129,12 +153,10 @@ public partial class App : Application
             return;
         }
 
-        bool autoPaste = Options.PasteOnSelect && menu.IsActive && target is not null;
-        if (autoPaste)
-        {
-            menu.BeginSelection();
+        bool restoreFocus = menu.CanRestoreSourceFocus;
+        bool autoPaste = Options.PasteOnSelect && target is not null && (restoreFocus || target.HasFocus());
+        if (autoPaste && restoreFocus)
             WindowsNative.SetForegroundWindow(target!.Window);
-        }
         menu.Close();
         if (!autoPaste)
             return;
@@ -214,16 +236,6 @@ public partial class App : Application
 
     private void OnSessionEnding(object? sender, Microsoft.Win32.SessionEndingEventArgs e) =>
         Dispatcher.BeginInvoke(() => Shutdown());
-
-    private sealed class TrayColors : Forms.ProfessionalColorTable
-    {
-        public override System.Drawing.Color ToolStripDropDownBackground => System.Drawing.Color.FromArgb(31, 27, 39);
-        public override System.Drawing.Color MenuItemSelected => System.Drawing.Color.FromArgb(53, 41, 69);
-        public override System.Drawing.Color MenuItemBorder => System.Drawing.Color.FromArgb(113, 86, 151);
-        public override System.Drawing.Color MenuBorder => MenuItemSelected;
-        public override System.Drawing.Color SeparatorDark => MenuItemSelected;
-        public override System.Drawing.Color SeparatorLight => ToolStripDropDownBackground;
-    }
 
     protected override void OnExit(ExitEventArgs e)
     {

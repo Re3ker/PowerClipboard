@@ -128,7 +128,7 @@
                                     <TextBlock Text="Menüposition" Style="{StaticResource SectionTitle}"/>
                                 </DockPanel>
                                 <ComboBox x:Name="Position" AutomationProperties.Name="Menüposition" Padding="7,5">
-                                    <ComboBoxItem Content="Am Eingabefeld"/>
+                                    <ComboBoxItem Content="An der Texteingabemarke"/>
                                     <ComboBoxItem Content="Unten rechts auf dem Bildschirm"/>
                                     <ComboBoxItem Content="An der Mausposition"/>
                                 </ComboBox>

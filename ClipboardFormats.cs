@@ -62,8 +62,6 @@ internal static partial class ClipboardFormats
     internal static extern int OleFlushClipboard();
     [DllImport("ole32.dll")]
     private static extern void ReleaseStgMedium(ref STGMEDIUM medium);
-    [DllImport("ole32.dll")]
-    internal static extern int CreateStreamOnHGlobal(nint memory, [MarshalAs(UnmanagedType.Bool)] bool release, out nint stream);
     [DllImport("kernel32.dll")]
     internal static extern nint GlobalAlloc(uint flags, nuint bytes);
     [DllImport("kernel32.dll")]
@@ -200,7 +198,8 @@ internal static partial class ClipboardFormats
         if (!captured.Any(format => format.Id is 1 or 7 or UnicodeText))
             captured.RemoveAll(format => format.Id == 16);
         bool hasCompleteVirtualFiles = virtualFiles > 0 &&
-            captured.Count(format => string.Equals(format.Name, "FileContents", StringComparison.OrdinalIgnoreCase)) == virtualFiles;
+            captured.Where(format => string.Equals(format.Name, "FileContents", StringComparison.OrdinalIgnoreCase))
+                .Select(format => format.Index).Order().SequenceEqual(Enumerable.Range(0, virtualFiles));
         if (!hasCompleteVirtualFiles)
             captured.RemoveAll(format => IsFileGroup(format.Name) ||
                 string.Equals(format.Name, "FileContents", StringComparison.OrdinalIgnoreCase));
@@ -212,8 +211,10 @@ internal static partial class ClipboardFormats
             if (remaining <= 0 || captured.Any(item => item.Id == id && item.Index == index))
                 return;
 
-            var bytes = Read(clipboard, Request(id, index, TYMED.TYMED_HGLOBAL), remaining);
-            bytes ??= Read(clipboard, Request(id, index, TYMED.TYMED_ISTREAM), remaining);
+            var firstMedium = index >= 0 ? TYMED.TYMED_ISTREAM : TYMED.TYMED_HGLOBAL;
+            var secondMedium = index >= 0 ? TYMED.TYMED_HGLOBAL : TYMED.TYMED_ISTREAM;
+            var bytes = Read(clipboard, Request(id, index, firstMedium), remaining) ??
+                Read(clipboard, Request(id, index, secondMedium), remaining);
             if (bytes is null)
                 return;
 

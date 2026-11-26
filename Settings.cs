@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace PowerClipboard;
 
-internal enum MenuPosition { Input, Corner, Mouse }
+internal enum MenuPosition { Caret, Corner, Mouse }
 
 internal sealed record Settings
 {
@@ -47,7 +47,7 @@ internal sealed record Settings
                 return value with
                 {
                     HistoryLimit = Math.Clamp(value.HistoryLimit, 1, MaxLimit),
-                    Position = Enum.IsDefined(value.Position) ? value.Position : MenuPosition.Input,
+                    Position = Enum.IsDefined(value.Position) ? value.Position : MenuPosition.Caret,
                     Hotkey = value.Hotkey.IsSupported ? value.Hotkey : Shortcut.WinV
                 };
         }
@@ -61,7 +61,7 @@ internal sealed record Settings
 
     internal static void WriteJson<T>(string path, T value)
     {
-        Directory.CreateDirectory(Folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + ".tmp";
         using (var stream = File.Create(temporary))
             JsonSerializer.Serialize(stream, value);
@@ -75,7 +75,7 @@ internal sealed record Settings
             using var key = Registry.CurrentUser.OpenSubKey(RunPath);
             return key?.GetValue(RunName) is string;
         }
-        catch (UnauthorizedAccessException)
+        catch (Exception error) when (error is UnauthorizedAccessException or System.Security.SecurityException)
         {
             return false;
         }
@@ -95,5 +95,13 @@ internal sealed record Settings
         {
             key.DeleteValue(RunName, throwOnMissingValue: false);
         }
+    }
+
+    internal static void RemoveOwnedAutoStart()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunPath, writable: true);
+        if (Environment.ProcessPath is { } executable && key?.GetValue(RunName) is string command &&
+            string.Equals(command, $"\"{executable}\"", StringComparison.OrdinalIgnoreCase))
+            key.DeleteValue(RunName, throwOnMissingValue: false);
     }
 }

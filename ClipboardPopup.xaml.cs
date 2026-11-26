@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace PowerClipboard;
 
@@ -12,39 +14,160 @@ public partial class ClipboardPopup : Window
     private readonly History history;
     private readonly bool canSelect;
     private readonly Action showSettings;
+    private readonly DispatcherTimer scrollAnimation = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+    private ScrollViewer? historyScroll;
+    private ScrollBar? historyBar;
+    private double scrollTarget;
+    private Row? pressedRow;
+    private Point pressPosition;
+    private bool searchActivatedFromSource;
     private bool closing;
     internal event Action<ClipEntry>? EntrySelected;
+    internal nint SourceWindow { get; }
+    internal bool CanRestoreSourceFocus => IsActive && searchActivatedFromSource;
 
-    internal ClipboardPopup(History history, MenuPlacement placement, bool canSelect, string shortcut, Action showSettings)
+    internal ClipboardPopup(History history, MenuPlacement placement, bool canSelect, string shortcut,
+        Action showSettings, nint sourceWindow)
     {
         this.history = history;
         this.canSelect = canSelect;
         this.showSettings = showSettings;
+        SourceWindow = sourceWindow;
         InitializeComponent();
         ShortcutLabel.Text = shortcut;
+        ShortcutLabel.ToolTip = $"{shortcut} erneut drücken, um die Suche zu fokussieren.";
+        scrollAnimation.Tick += AnimateScroll;
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
+            HwndSource.FromHwnd(handle)?.AddHook(OnWindowMessage);
             WindowsNative.ApplyDarkFrame(handle, compact: true);
             placement.Prepare(handle);
         };
         Loaded += (_, _) =>
         {
             placement.Place(this);
-            Search.Focus();
+            PrepareHistoryScroll();
             Refresh();
         };
         Closing += (_, _) => closing = true;
-        Deactivated += (_, _) =>
-        {
-            if (IsVisible && !closing) Close();
-        };
+        Deactivated += (_, _) => searchActivatedFromSource = false;
         history.Changed += Refresh;
-        Closed += (_, _) => history.Changed -= Refresh;
+        Closed += (_, _) =>
+        {
+            scrollAnimation.Stop();
+            history.Changed -= Refresh;
+        };
         PreviewKeyDown += OnKey;
     }
 
-    internal void BeginSelection() => closing = true;
+    internal void FocusSearch()
+    {
+        if (closing)
+            return;
+        if (!IsActive)
+        {
+            RecordSearchActivation();
+            if (!Activate())
+            {
+                searchActivatedFromSource = false;
+                return;
+            }
+        }
+        Search.Focus();
+    }
+
+    private void FocusSearchOnClick(object sender, MouseButtonEventArgs e) => FocusSearch();
+
+    private nint OnWindowMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        const int MouseActivate = 0x0021;
+        const int NoActivate = 3;
+        if (message != MouseActivate)
+            return 0;
+
+        if (WindowsNative.GetCursorPos(out var pointer))
+        {
+            var point = SearchBox.PointFromScreen(new Point(pointer.X, pointer.Y));
+            if (new Rect(SearchBox.RenderSize).Contains(point))
+            {
+                RecordSearchActivation();
+                return 0;
+            }
+        }
+
+        handled = true;
+        return NoActivate;
+    }
+
+    private void RecordSearchActivation() =>
+        searchActivatedFromSource = SourceWindow != 0 && WindowsNative.GetForegroundWindow() == SourceWindow;
+
+    private void PrepareHistoryScroll()
+    {
+        Entries.ApplyTemplate();
+        historyScroll = Entries.Template.FindName("HistoryScroll", Entries) as ScrollViewer;
+        historyScroll?.ApplyTemplate();
+        historyBar = historyScroll?.Template.FindName("PART_VerticalScrollBar", historyScroll) as ScrollBar;
+        if (historyBar is null)
+            return;
+
+        historyBar.MinWidth = 0;
+        historyBar.Width = 9;
+        historyBar.Margin = new Thickness(7, 0, 0, 0);
+        historyBar.Background = Brushes.Transparent;
+        historyBar.Focusable = false;
+        historyBar.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(OnScrollBarPress), true);
+        historyBar.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnScrollBarDrag), true);
+    }
+
+    private void OnScrollBarPress(object sender, MouseButtonEventArgs e) => CancelEntryPress();
+
+    private void OnScrollBarDrag(object sender, DragStartedEventArgs e) => CancelEntryPress();
+
+    private void CancelEntryPress()
+    {
+        pressedRow = null;
+        scrollAnimation.Stop();
+    }
+
+    private void OnEntriesWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (historyScroll is not { ScrollableHeight: > 0 } viewer || historyBar?.IsMouseCaptureWithin == true)
+            return;
+
+        pressedRow = null;
+        const double wheelNotch = 120;
+        const double pixelsPerLine = 26;
+        int lines = System.Windows.Forms.SystemInformation.MouseWheelScrollLines;
+        double distance = lines < 0 ? viewer.ViewportHeight : lines * pixelsPerLine;
+        double offset = scrollAnimation.IsEnabled ? scrollTarget : viewer.VerticalOffset;
+        scrollTarget = Math.Clamp(offset - e.Delta / wheelNotch * distance, 0, viewer.ScrollableHeight);
+        scrollAnimation.Start();
+        e.Handled = true;
+    }
+
+    private void AnimateScroll(object? sender, EventArgs e)
+    {
+        if (historyScroll is not { } viewer)
+        {
+            scrollAnimation.Stop();
+            return;
+        }
+
+        double target = Math.Min(scrollTarget, viewer.ScrollableHeight);
+        double offset = viewer.VerticalOffset;
+        double remaining = target - offset;
+        if (Math.Abs(remaining) <= 1)
+        {
+            viewer.ScrollToVerticalOffset(target);
+            scrollAnimation.Stop();
+        }
+        else
+        {
+            viewer.ScrollToVerticalOffset(offset + remaining * .34);
+        }
+    }
 
     internal void ShowError(string message)
     {
@@ -54,6 +177,8 @@ public partial class ClipboardPopup : Window
 
     private void Refresh()
     {
+        scrollAnimation.Stop();
+        pressedRow = null;
         var query = Search.Text.Trim();
         SearchPlaceholder.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var filtered = history.VisibleEntries().Where(entry => entry.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))
@@ -72,6 +197,7 @@ public partial class ClipboardPopup : Window
 
     private void OnKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        scrollAnimation.Stop();
         if (e.Key == Key.Escape) { Close(); e.Handled = true; }
         else if (e.Key is Key.Up or Key.Down && Search.IsKeyboardFocusWithin && Entries.Items.Count > 0)
         {
@@ -87,11 +213,34 @@ public partial class ClipboardPopup : Window
         }
     }
 
-    private void EntryClicked(object sender, MouseButtonEventArgs e)
+    private Row? RowAt(DependencyObject? element) =>
+        element is not null && ItemsControl.ContainerFromElement(Entries, element) is ListBoxItem { DataContext: Row row }
+            ? row : null;
+
+    private void OnEntriesPointerDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject element &&
-            ItemsControl.ContainerFromElement(Entries, element) is ListBoxItem { DataContext: Row row })
+        scrollAnimation.Stop();
+        pressPosition = e.GetPosition(Entries);
+        pressedRow = RowAt(e.OriginalSource as DependencyObject);
+        if (!IsActive && pressedRow is not null)
+            e.Handled = true;
+    }
+
+    private void OnEntriesPointerUp(object sender, MouseButtonEventArgs e)
+    {
+        var row = pressedRow;
+        pressedRow = null;
+        if (row is null || historyBar?.IsMouseCaptureWithin == true)
+            return;
+
+        var position = e.GetPosition(Entries);
+        if (Math.Abs(position.X - pressPosition.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(position.Y - pressPosition.Y) < SystemParameters.MinimumVerticalDragDistance &&
+            ReferenceEquals(row, RowAt(Entries.InputHitTest(position) as DependencyObject)))
+        {
+            e.Handled = true;
             Select(row);
+        }
     }
 
     private void Select(Row row)

@@ -1,0 +1,52 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+    <Package Name="PowerClipboard" Manufacturer="PowerClipboard" Version="$(AppVersion)"
+             UpgradeCode="3416ABAD-4D77-45F0-9F94-C4D8102196C9" Scope="perUser" InstallerVersion="500">
+        <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                      DowngradeErrorMessage="Eine neuere Version von PowerClipboard ist bereits installiert."/>
+        <MediaTemplate EmbedCab="yes"/>
+        <Property Id="ACTUALWINDOWSBUILD" Secure="yes">
+            <RegistrySearch Id="ReadWindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                            Name="CurrentBuildNumber" Type="raw" Bitness="always64"/>
+        </Property>
+        <Property Id="SAVEDINSTALLFOLDER" Secure="yes">
+            <RegistrySearch Id="ReadInstallFolder" Root="HKCU" Key="Software\PowerClipboard\Installer"
+                            Name="InstallFolder" Type="raw" Bitness="always64"/>
+        </Property>
+        <SetProperty Id="INSTALLFOLDER" Value="[SAVEDINSTALLFOLDER]" Before="CostFinalize" Sequence="both"
+                     Condition="SAVEDINSTALLFOLDER AND NOT INSTALLFOLDER"/>
+        <Launch Condition="Installed OR (MsiNTProductType = 1 AND ACTUALWINDOWSBUILD &gt;= 22000)"
+                Message="PowerClipboard benötigt Windows 11."/>
+        <Icon Id="PowerClipboardIcon" SourceFile="$(ProjectRoot)\Assets\PowerClipboard.ico"/>
+        <Property Id="ARPPRODUCTICON" Value="PowerClipboardIcon"/>
+
+        <StandardDirectory Id="LocalAppDataFolder">
+            <Directory Id="LocalPrograms" Name="Programs">
+                <Directory Id="INSTALLFOLDER" Name="PowerClipboard"/>
+            </Directory>
+        </StandardDirectory>
+
+        <StandardDirectory Id="ProgramMenuFolder">
+            <Component Id="StartMenu" Guid="*">
+                <Shortcut Id="StartPowerClipboard" Name="PowerClipboard" Target="[#PowerClipboardExe]"
+                          WorkingDirectory="INSTALLFOLDER" Icon="PowerClipboardIcon"/>
+                <RegistryValue Root="HKCU" Key="Software\PowerClipboard\Installer" Name="StartMenu"
+                               Type="integer" Value="1" KeyPath="yes"/>
+                <RegistryValue Root="HKCU" Key="Software\PowerClipboard\Installer" Name="InstallFolder"
+                               Type="string" Value="[INSTALLFOLDER]"/>
+                <RemoveFolder Id="RemoveLocalProgramsIfEmpty" Directory="LocalPrograms" On="uninstall"/>
+            </Component>
+        </StandardDirectory>
+
+        <CustomAction Id="RemovePowerClipboardAutoStart" FileRef="PowerClipboardExe" ExeCommand="--remove-autostart"
+                      Execute="deferred" Impersonate="yes" Return="ignore"/>
+        <InstallExecuteSequence>
+            <Custom Action="RemovePowerClipboardAutoStart" Before="RemoveFiles"
+                    Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE'/>
+        </InstallExecuteSequence>
+
+        <Feature Id="PowerClipboard">
+            <ComponentRef Id="StartMenu"/>
+            <ComponentGroupRef Id="ApplicationFiles"/>
+        </Feature>
+    </Package>
+</Wix>

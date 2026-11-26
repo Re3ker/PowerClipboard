@@ -5,14 +5,15 @@ using static PowerClipboard.WindowsNative;
 
 namespace PowerClipboard;
 
-internal sealed record MenuPlacement(MenuPosition Position, WindowsNative.Point? Anchor, Rectangle Work)
+internal sealed record MenuPlacement(MenuPosition Position, Rectangle? Anchor, Rectangle Work)
 {
-    internal static MenuPlacement Capture(MenuPosition position, nint foreground, WindowsNative.Point? inputAnchor)
+    internal static MenuPlacement Capture(MenuPosition position, nint foreground, Rectangle? caret)
     {
-        WindowsNative.Point? anchor = position == MenuPosition.Input ? inputAnchor : null;
+        Rectangle? anchor = position == MenuPosition.Caret ? caret : null;
         if (position == MenuPosition.Mouse && GetCursorPos(out var cursor))
-            anchor = cursor;
-        nint monitor = anchor is { } point ? MonitorFromPoint(point, 2) : MonitorFromWindow(foreground, 2);
+            anchor = new Rectangle(cursor.X, cursor.Y, cursor.X, cursor.Y);
+        nint monitor = anchor is { } location ? MonitorFromPoint(new WindowsNative.Point(location.Right, location.Top), 2)
+            : MonitorFromWindow(foreground, 2);
         var info = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
         if (!GetMonitorInfo(monitor, ref info))
         {
@@ -29,23 +30,29 @@ internal sealed record MenuPlacement(MenuPosition Position, WindowsNative.Point?
         nint handle = new WindowInteropHelper(window).Handle;
         if (!GetWindowRect(handle, out var bounds))
             return;
-        int width = Math.Min(bounds.Right - bounds.Left, Work.Right - Work.Left - 8);
-        int height = Math.Min(bounds.Bottom - bounds.Top, Work.Bottom - Work.Top - 8);
+        if (CalculateBounds(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top) is { } placed)
+            SetWindowPos(handle, 0, placed.Left, placed.Top, placed.Right - placed.Left, placed.Bottom - placed.Top, 0x0014);
+    }
+
+    internal Rectangle? CalculateBounds(int width, int height)
+    {
+        width = Math.Min(width, Work.Right - Work.Left - 8);
+        height = Math.Min(height, Work.Bottom - Work.Top - 8);
         if (width <= 0 || height <= 0)
-            return;
+            return null;
         int left = Work.Right - width - 14;
         int top = Work.Bottom - height - 14;
-        if (Anchor is { } point)
+        if (Anchor is { } anchor)
         {
-            left = point.X + 8;
-            top = Position == MenuPosition.Mouse ? point.Y - height : point.Y + 6;
+            left = anchor.Right + 8;
+            top = Position == MenuPosition.Mouse ? anchor.Top - height : anchor.Bottom + 6;
             if (left + width > Work.Right)
-                left = point.X - width - 8;
-            if (top + height > Work.Bottom && Position == MenuPosition.Input)
-                top = point.Y - height - 8;
+                left = anchor.Left - width - 8;
+            if (top + height > Work.Bottom && Position == MenuPosition.Caret)
+                top = anchor.Top - height - 6;
         }
         left = Math.Clamp(left, Work.Left + 4, Work.Right - width - 4);
         top = Math.Clamp(top, Work.Top + 4, Work.Bottom - height - 4);
-        SetWindowPos(handle, 0, left, top, width, height, 0x0014);
+        return new Rectangle(left, top, left + width, top + height);
     }
 }
