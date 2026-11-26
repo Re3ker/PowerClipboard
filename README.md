@@ -22,6 +22,8 @@ PowerClipboard erfasst bis zu 32 MiB an Formatdaten pro Eintrag und hält insges
 
 Die Suche erfasst Text und Dateinamen. Nach dem Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage. Wenn Windows das Einfügen ins ursprüngliche Fenster verhindert, kannst du den Inhalt dort manuell einfügen. Bei benutzerdefinierten Kürzeln meldet die App erkannte Konflikte. Kürzel, die eine andere App intern verarbeitet, lassen sich über die globale Registrierung nur teilweise erkennen.
 
+Beim Direkteinfügen eines Bildes bietet PowerClipboard ohne erkannten Textfokus zusätzlich eine Bilddatei an. Explorer und Desktop können dadurch eine Datei anlegen. Liegt ein erkennbares Dateiformat wie JPEG, GIF oder WebP im Verlauf vor, übernimmt PowerClipboard die Bilddaten dieses Formats. Bei reinen Pixeldaten erzeugt es eine PNG-Datei. Kopierte Dateien bleiben Dateieinträge.
+
 Die Standardposition **An der Texteingabemarke** richtet den Verlauf am Cursor aus, sofern die Ziel-App dessen Position an Windows meldet. Sonst öffnet sich das Menü unten rechts. Beim Öffnen bleibt der Fokus im Editor. Klicke auf die Suche oder drücke das Öffnungskürzel erneut, um im Verlauf per Tastatur zu suchen.
 
 Mit **Lokal speichern** schreibt PowerClipboard den Verlauf unverschlüsselt in das Windows-Benutzerprofil. Die Einstellung ist standardmäßig aus. PowerClipboard hat keine eigene Cloud-Synchronisierung.

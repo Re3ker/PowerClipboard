@@ -129,44 +129,56 @@ public partial class App : Application
             var placement = MenuPlacement.Capture(Options.Position, foreground, caret ?? field?.Caret);
             var menu = new ClipboardPopup(history!, placement, Options.CopyOnSelect || Options.PasteOnSelect,
                 Options.Hotkey.Label, ShowSettings, foreground);
+            bool sourceHasTextFocus = target?.HasTextFocus(field) == true;
             popup = menu;
             menu.Closed += (_, _) => popup = null;
-            menu.EntrySelected += entry => SelectEntry(menu, entry, target, field, triggerKey);
+            menu.EntrySelected += entry => SelectEntry(menu, entry, target, field, triggerKey, sourceHasTextFocus);
             menu.Show();
         }
         finally { opening = false; }
     }
 
     private async void SelectEntry(ClipboardPopup menu, ClipEntry entry, PasteTarget? target,
-        PasteTarget.AccessibleField? field, uint triggerKey)
+        PasteTarget.AccessibleField? field, uint triggerKey, bool sourceHasTextFocus)
     {
-        if (!(Options.CopyOnSelect || Options.PasteOnSelect))
+        if (applyingPaste || !(Options.CopyOnSelect || Options.PasteOnSelect))
             return;
-        try
-        {
-            ClipboardFormats.Replay(entry);
-            history!.MarkReplayed(entry);
-        }
-        catch (ExternalException)
-        {
-            menu.ShowError("Die Zwischenablage ist belegt. Versuche es erneut.");
-            return;
-        }
-
-        if (!Options.PasteOnSelect || target is null)
-        {
-            menu.Close();
-            return;
-        }
-
-        // The popup only takes focus when the user explicitly opens the search.
-        if (menu.CanRestoreSourceFocus)
-            WindowsNative.SetForegroundWindow(target.Window);
-        menu.Close();
-
         applyingPaste = true;
         try
         {
+            ClipFormat[]? imageFile = null;
+            if (entry.Kind == ClipKind.Image && !sourceHasTextFocus && Options.PasteOnSelect && target is not null &&
+                (target.HasFocus() || menu.CanRestoreSourceFocus) && !target.HasTextFocus(field))
+            {
+                imageFile = await Task.Run(() => ClipboardFormats.ImageFile(entry));
+                if (closing || popup != menu)
+                    return;
+                if (!Options.PasteOnSelect || !(target.HasFocus() || menu.CanRestoreSourceFocus))
+                    imageFile = null;
+            }
+
+            try
+            {
+                ClipboardFormats.Replay(entry, imageFile);
+                history!.MarkReplayed(entry);
+            }
+            catch (ExternalException)
+            {
+                menu.ShowError("Die Zwischenablage ist belegt. Versuche es erneut.");
+                return;
+            }
+
+            if (!Options.PasteOnSelect || target is null)
+            {
+                menu.Close();
+                return;
+            }
+
+            // The popup only takes focus when the user explicitly opens the search.
+            if (menu.CanRestoreSourceFocus)
+                WindowsNative.SetForegroundWindow(target.Window);
+            menu.Close();
+
             await Task.Yield();
             for (int attempt = 0; attempt < 24 && !closing; attempt++)
             {
@@ -176,10 +188,13 @@ public partial class App : Application
                 if (target.HasFocus() && WindowsNative.GetModifiers() == Modifiers.None &&
                     (triggerKey == 0 || !WindowsNative.IsKeyDown((int)triggerKey)))
                 {
-                    if (field is { IsTextField: true, Identity: { } identity })
+                    if (imageFile is not null || field is { IsTextField: true, Identity: not null })
                     {
                         var current = await target.FindField();
-                        if (current?.Identity is { } focusedIdentity && !identity.SequenceEqual(focusedIdentity))
+                        if (imageFile is not null && target.HasTextFocus(current))
+                            return;
+                        if (field is { IsTextField: true, Identity: { } identity } &&
+                            current?.Identity is { } focusedIdentity && !identity.SequenceEqual(focusedIdentity))
                             return;
                     }
                     if (!closing && target.HasFocus() && ClipboardFormats.IsReplayCurrent() &&

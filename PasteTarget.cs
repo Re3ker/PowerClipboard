@@ -23,6 +23,8 @@ internal sealed record PasteTarget(nint Window, uint Process, uint Thread, nint 
         process == Process && WindowsNative.GetFocusedWindow(Thread) == Focus &&
         WindowsNative.GetForegroundWindow() == Window;
 
+    internal bool HasTextFocus(AccessibleField? field) => field?.IsTextField == true || Caret() is not null;
+
     internal WindowsNative.Rectangle? Caret()
     {
         if (!WindowsNative.TryGetGuiInfo(Thread, out var info) || info.Caret == 0)

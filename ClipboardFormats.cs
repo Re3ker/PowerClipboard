@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -47,6 +48,7 @@ internal static partial class ClipboardFormats
     private const string PowerClipboardMarker = "PowerClipboard.Replay";
     private static readonly byte[] ReplayId = Guid.NewGuid().ToByteArray();
     internal const int EntryByteLimit = 32 * 1024 * 1024;
+    private const int MaxBitmapPixels = 16_777_216;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterClipboardFormat(string name);
@@ -80,10 +82,12 @@ internal static partial class ClipboardFormats
 
     private static ComDataObject? currentReplay;
 
-    internal static void Replay(ClipEntry entry)
+    internal static void Replay(ClipEntry entry, ClipFormat[]? imageFile = null)
     {
         var formats = entry.Formats.AsEnumerable();
-        if (entry.Formats.Any(format => format.Kind == ClipKind.Files))
+        if (imageFile is not null)
+            formats = formats.Concat(imageFile);
+        if (imageFile is not null || entry.Formats.Any(format => format.Kind == ClipKind.Files))
             formats = formats.Append(new ClipFormat(0, "Preferred DropEffect", -1, ClipKind.Files, [1, 0, 0, 0]));
         var marker = new ClipFormat(0, PowerClipboardMarker, -1, ClipKind.Other, ReplayId);
         var data = new ClipboardDataObject(formats.Append(marker), entry);
@@ -278,10 +282,77 @@ internal static partial class ClipboardFormats
 
     internal static BitmapSource? Thumbnail(ClipEntry entry) => DecodeImage(entry, 360);
 
+    internal static ClipFormat[]? ImageFile(ClipEntry entry)
+    {
+        var original = entry.Formats.Where(format => format.Kind == ClipKind.Image)
+            .Select(format => (format.Data, Extension: ImageExtension(format.Data)))
+            .FirstOrDefault(format => format.Extension is not null);
+        var bytes = original.Data ?? EncodePng(entry);
+        if (bytes is null)
+            return null;
+
+        var name = "Bild-" + entry.Time.ToLocalTime().ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture) +
+            (original.Extension ?? ".png");
+        const int groupHeader = 4;
+        const int descriptorSize = 592;
+        var group = new byte[groupHeader + descriptorSize];
+        BinaryPrimitives.WriteUInt32LittleEndian(group, 1);
+        var descriptor = group.AsSpan(groupHeader);
+        const uint fileSizeAndUnicode = 0x80000040;
+        BinaryPrimitives.WriteUInt32LittleEndian(descriptor, fileSizeAndUnicode);
+        BinaryPrimitives.WriteUInt32LittleEndian(descriptor[68..], (uint)bytes.Length);
+        Encoding.Unicode.GetBytes(name, descriptor[72..]);
+        return
+        [
+            new ClipFormat(0, "FileGroupDescriptorW", -1, ClipKind.Files, group),
+            new ClipFormat(0, "FileContents", 0, ClipKind.Files, bytes)
+        ];
+    }
+
+    private static byte[]? EncodePng(ClipEntry entry)
+    {
+        try
+        {
+            var source = DecodeImage(entry, 0);
+            if (source is null || (long)source.PixelWidth * source.PixelHeight > MaxBitmapPixels)
+                return null;
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(source));
+            using var stream = new MemoryStream();
+            encoder.Save(stream);
+            return stream.ToArray();
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException
+            or NotSupportedException or COMException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ImageExtension(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith<byte>([0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10])) return ".png";
+        if (bytes.StartsWith<byte>([0xFF, 0xD8, 0xFF])) return ".jpg";
+        if (bytes.StartsWith("GIF87a"u8) || bytes.StartsWith("GIF89a"u8)) return ".gif";
+        if (bytes.StartsWith("II*\0"u8) || bytes.StartsWith("MM\0*"u8)) return ".tif";
+        if (bytes.StartsWith("BM"u8)) return ".bmp";
+        if (bytes.StartsWith<byte>([0, 0, 1, 0])) return ".ico";
+        if (bytes.Length >= 12 && bytes.StartsWith("RIFF"u8) && bytes[8..].StartsWith("WEBP"u8)) return ".webp";
+        if (bytes.Length >= 12 && bytes[4..].StartsWith("ftyp"u8))
+        {
+            var brand = bytes.Slice(8, 4);
+            if (brand.SequenceEqual("avif"u8) || brand.SequenceEqual("avis"u8)) return ".avif";
+            if (brand.SequenceEqual("heic"u8) || brand.SequenceEqual("heix"u8) ||
+                brand.SequenceEqual("hevc"u8) || brand.SequenceEqual("hevx"u8)) return ".heic";
+            if (brand.SequenceEqual("mif1"u8) || brand.SequenceEqual("msf1"u8)) return ".heif";
+        }
+        return null;
+    }
+
     internal static nint CreateBitmap(ClipEntry entry)
     {
         var source = DecodeImage(entry, 0);
-        if (source is null || (long)source.PixelWidth * source.PixelHeight > 16_777_216)
+        if (source is null || (long)source.PixelWidth * source.PixelHeight > MaxBitmapPixels)
             return 0;
 
         var bitmap = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
@@ -417,7 +488,9 @@ internal static partial class ClipboardFormats
     {
         if (id is 1 or 7 or UnicodeText or 16) return ClipKind.Text;
         if (id is Bitmap or Dib or DibV5 or 6 or 14 ||
-            IsNamed(name, "PNG", "JFIF", "JPEG", "GIF", "TIFF", "image/png", "image/jpeg", "image/gif"))
+            IsNamed(name, "PNG", "JFIF", "JPEG", "GIF", "TIFF", "BMP", "WebP", "AVIF", "HEIC", "HEIF", "ICO",
+                "image/png", "image/jpeg", "image/gif", "image/tiff", "image/bmp", "image/webp", "image/avif",
+                "image/heic", "image/heif", "image/x-icon", "image/vnd.microsoft.icon"))
             return ClipKind.Image;
         if (id is 4 or 5 or 12 ||
             IsNamed(name, "HTML Format", "Rich Text Format", "Rich Text Format Without Objects", "CSV", "XML Spreadsheet", "text/html"))
