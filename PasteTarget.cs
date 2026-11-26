@@ -1,6 +1,7 @@
+using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
-using System.Windows;
 
 namespace PowerClipboard;
 
@@ -36,7 +37,7 @@ internal sealed record PasteTarget(nint Window, uint Process, uint Thread, nint 
             : null;
     }
 
-    internal sealed record AccessibleField(int[] Identity, WindowsNative.Rectangle? Caret);
+    internal sealed record AccessibleField(int[]? Identity, WindowsNative.Rectangle? Caret, bool IsTextField);
 
     private static readonly SemaphoreSlim AutomationRequest = new(1);
 
@@ -44,36 +45,57 @@ internal sealed record PasteTarget(nint Window, uint Process, uint Thread, nint 
     {
         if (!AutomationRequest.Wait(0))
             return null;
-        var read = Task.Run(() =>
+        var read = Task.Run(async () =>
         {
             try
             {
-                if (!HasFocus())
-                    return null;
-                var element = AutomationElement.FocusedElement;
-                if (element is null)
-                    return null;
-                var hasText = element.TryGetCurrentPattern(TextPattern.Pattern, out var pattern);
-                if (element.Current.ControlType != ControlType.Edit && !hasText)
-                    return null;
-                var identity = element.GetRuntimeId();
-                var caret = locateCaret && pattern is TextPattern text ? TryFindTextCaret(text) : null;
-                return HasFocus() ? new AccessibleField(identity, caret) : null;
-            }
-            catch (Exception error) when (error is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException)
-            {
-                return null;
+                var field = ReadField(locateCaret);
+                // The first accessibility request can wake a browser's provider before it has caret data.
+                for (int retry = 0; locateCaret && field?.Caret is null && retry < 3 && HasFocus(); retry++)
+                {
+                    await Task.Delay(60).ConfigureAwait(false);
+                    field = ReadField(locateCaret) ?? field;
+                }
+                return HasFocus() ? field : null;
             }
             finally { AutomationRequest.Release(); }
         });
-        return await Task.WhenAny(read, Task.Delay(160)) == read ? await read : null;
+        return await Task.WhenAny(read, Task.Delay(locateCaret ? 450 : 160)) == read ? await read : null;
+    }
+
+    private AccessibleField? ReadField(bool locateCaret)
+    {
+        if (!HasFocus())
+            return null;
+        var caret = locateCaret ? WindowsNative.GetAccessibleCaret(Focus) : null;
+        try
+        {
+            var element = AutomationElement.FocusedElement;
+            if (element is null)
+                return caret is not null ? new AccessibleField(null, caret, true) : null;
+
+            bool isEdit = element.Current.ControlType == ControlType.Edit;
+            bool hasText = element.TryGetCurrentPattern(TextPattern.Pattern, out var pattern);
+            if (locateCaret)
+            {
+                if (caret is null && hasText && pattern is TextPattern text)
+                    caret = TryFindTextCaret(text);
+                if (caret is null && isEdit)
+                    caret = FieldStart(element.Current.BoundingRectangle);
+            }
+            return new AccessibleField(element.GetRuntimeId(), caret, isEdit || hasText);
+        }
+        catch (Exception error) when (error is ElementNotAvailableException or InvalidOperationException or COMException)
+        {
+            return caret is not null ? new AccessibleField(null, caret, true) : null;
+        }
     }
 
     private static WindowsNative.Rectangle? TryFindTextCaret(TextPattern pattern)
     {
         try { return FindTextCaret(pattern); }
         catch (Exception error) when (error is ElementNotAvailableException or InvalidOperationException
-            or NotSupportedException or System.Runtime.InteropServices.COMException)
+            or NotSupportedException or COMException)
         {
             return null;
         }
@@ -89,6 +111,9 @@ internal sealed record PasteTarget(nint Window, uint Process, uint Thread, nint 
         // Providers often return no rectangle for a collapsed range. Use the edge
         // of the adjacent character instead, or the preceding character at the end.
         caret.MoveEndpointByRange(TextPatternRangeEndpoint.Start, caret, TextPatternRangeEndpoint.End);
+        foreach (var rectangle in caret.GetBoundingRectangles())
+            if (ValidRectangle(rectangle) && rectangle.Width <= 2)
+                return AtCharacterEdge(rectangle, rectangle.Left);
         var next = caret.Clone();
         if (next.MoveEndpointByUnit(TextPatternRangeEndpoint.End, TextUnit.Character, 1) == 1 &&
             TryGetVisibleCharacter(next, out var following))
@@ -104,9 +129,19 @@ internal sealed record PasteTarget(nint Window, uint Process, uint Thread, nint 
     private static bool TryGetVisibleCharacter(TextPatternRange range, out Rect rectangle)
     {
         rectangle = range.GetBoundingRectangles().FirstOrDefault(rect =>
-            rect.Width > 0 && rect.Height > 0 && double.IsFinite(rect.Left) && double.IsFinite(rect.Bottom));
+            rect.Width > 0 && ValidRectangle(rect));
         return rectangle.Width > 0 && rectangle.Height > 0;
     }
+
+    private static bool ValidRectangle(Rect rectangle) =>
+        rectangle.Height > 0 && double.IsFinite(rectangle.Left) && double.IsFinite(rectangle.Top) &&
+        double.IsFinite(rectangle.Right) && double.IsFinite(rectangle.Bottom);
+
+    // Empty editors may expose only their control bounds. Approximate the first line.
+    private static WindowsNative.Rectangle? FieldStart(Rect bounds) =>
+        ValidRectangle(bounds) && bounds.Width > 0
+            ? AtCharacterEdge(new Rect(bounds.Left, bounds.Top, bounds.Width, Math.Min(bounds.Height, 24)), bounds.Left)
+            : null;
 
     private static WindowsNative.Rectangle AtCharacterEdge(Rect rectangle, double edge)
     {

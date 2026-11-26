@@ -143,11 +143,28 @@ internal static class WindowsNative
     [DllImport("user32.dll")]
     internal static extern bool SetForegroundWindow(nint window);
 
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(nint window, int index, int value);
+
+    internal static void PreventWindowActivation(nint window)
+    {
+        const int extendedStyle = -20;
+        const int noActivate = 0x08000000;
+        SetWindowLong(window, extendedStyle, GetWindowLong(window, extendedStyle) | noActivate);
+    }
+
     [DllImport("user32.dll")]
     internal static extern uint GetWindowThreadProcessId(nint window, out uint processId);
 
     [DllImport("user32.dll")]
     private static extern bool GetGUIThreadInfo(uint id, ref GuiThreadInfo info);
+
+    [DllImport("oleacc.dll")]
+    private static extern int AccessibleObjectFromWindow(nint window, uint objectId, in Guid iid,
+        [MarshalAs(UnmanagedType.Interface)] out Accessibility.IAccessible accessible);
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern bool AddClipboardFormatListener(nint window);
@@ -206,6 +223,24 @@ internal static class WindowsNative
     {
         info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
         return GetGUIThreadInfo(threadId, ref info);
+    }
+
+    internal static Rectangle? GetAccessibleCaret(nint window)
+    {
+        const uint objidCaret = unchecked((uint)-8);
+        var iid = typeof(Accessibility.IAccessible).GUID;
+        if (AccessibleObjectFromWindow(window, objidCaret, in iid, out var accessible) != 0)
+            return null;
+        try
+        {
+            const int childIdSelf = 0;
+            accessible.accLocation(out int left, out int top, out int width, out int height, childIdSelf);
+            if (width < 0 || height <= 0 || !GetWindowRect(window, out var bounds) ||
+                left < bounds.Left || left > bounds.Right || top < bounds.Top || top >= bounds.Bottom)
+                return null;
+            return new Rectangle(left, top, left + width, top + height);
+        }
+        catch (COMException) { return null; }
     }
 
     internal static bool IsKeyDown(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;

@@ -40,6 +40,7 @@ public partial class ClipboardPopup : Window
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
+            WindowsNative.PreventWindowActivation(handle);
             HwndSource.FromHwnd(handle)?.AddHook(OnWindowMessage);
             WindowsNative.ApplyDarkFrame(handle, compact: true);
             placement.Prepare(handle);
@@ -85,16 +86,6 @@ public partial class ClipboardPopup : Window
         const int NoActivate = 3;
         if (message != MouseActivate)
             return 0;
-
-        if (WindowsNative.GetCursorPos(out var pointer))
-        {
-            var point = SearchBox.PointFromScreen(new Point(pointer.X, pointer.Y));
-            if (new Rect(SearchBox.RenderSize).Contains(point))
-            {
-                RecordSearchActivation();
-                return 0;
-            }
-        }
 
         handled = true;
         return NoActivate;

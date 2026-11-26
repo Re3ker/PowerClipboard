@@ -153,13 +153,16 @@ public partial class App : Application
             return;
         }
 
-        bool restoreFocus = menu.CanRestoreSourceFocus;
-        bool autoPaste = Options.PasteOnSelect && target is not null && (restoreFocus || target.HasFocus());
-        if (autoPaste && restoreFocus)
-            WindowsNative.SetForegroundWindow(target!.Window);
-        menu.Close();
-        if (!autoPaste)
+        if (!Options.PasteOnSelect || target is null)
+        {
+            menu.Close();
             return;
+        }
+
+        // The popup only takes focus when the user explicitly opens the search.
+        if (menu.CanRestoreSourceFocus)
+            WindowsNative.SetForegroundWindow(target.Window);
+        menu.Close();
 
         applyingPaste = true;
         try
@@ -167,15 +170,16 @@ public partial class App : Application
             await Task.Yield();
             for (int attempt = 0; attempt < 24 && !closing; attempt++)
             {
-                if (WindowsNative.GetForegroundWindow() != target!.Window)
+                var foreground = WindowsNative.GetForegroundWindow();
+                if (foreground != 0 && foreground != target.Window)
                     return;
                 if (target.HasFocus() && WindowsNative.GetModifiers() == Modifiers.None &&
                     (triggerKey == 0 || !WindowsNative.IsKeyDown((int)triggerKey)))
                 {
-                    if (field is not null)
+                    if (field is { IsTextField: true, Identity: { } identity })
                     {
                         var current = await target.FindField();
-                        if (current is null || !field.Identity.SequenceEqual(current.Identity))
+                        if (current?.Identity is { } focusedIdentity && !identity.SequenceEqual(focusedIdentity))
                             return;
                     }
                     if (!closing && target.HasFocus() && ClipboardFormats.IsReplayCurrent() &&
