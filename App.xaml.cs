@@ -58,7 +58,7 @@ public partial class App : Application
         trayIcon = (System.Drawing.Icon)icon.Clone();
         trayMenu = new Forms.ContextMenuStrip
         {
-            ForeColor = System.Drawing.Color.FromArgb(240, 239, 248),
+            ForeColor = System.Drawing.Color.FromArgb(244, 239, 250),
             Renderer = new Forms.ToolStripProfessionalRenderer(new TrayColors()) { RoundedEdges = false },
             ShowImageMargin = false
         };
@@ -217,9 +217,9 @@ public partial class App : Application
 
     private sealed class TrayColors : Forms.ProfessionalColorTable
     {
-        public override System.Drawing.Color ToolStripDropDownBackground => System.Drawing.Color.FromArgb(29, 29, 42);
-        public override System.Drawing.Color MenuItemSelected => System.Drawing.Color.FromArgb(48, 48, 68);
-        public override System.Drawing.Color MenuItemBorder => System.Drawing.Color.FromArgb(87, 88, 115);
+        public override System.Drawing.Color ToolStripDropDownBackground => System.Drawing.Color.FromArgb(31, 27, 39);
+        public override System.Drawing.Color MenuItemSelected => System.Drawing.Color.FromArgb(53, 41, 69);
+        public override System.Drawing.Color MenuItemBorder => System.Drawing.Color.FromArgb(113, 86, 151);
         public override System.Drawing.Color MenuBorder => MenuItemSelected;
         public override System.Drawing.Color SeparatorDark => MenuItemSelected;
         public override System.Drawing.Color SeparatorLight => ToolStripDropDownBackground;

@@ -183,9 +183,9 @@ internal static class WindowsNative
     {
         DwmSetWindowAttribute(window, 20, 1, sizeof(uint));
         DwmSetWindowAttribute(window, 33, compact ? 3u : 2u, sizeof(uint));
-        DwmSetWindowAttribute(window, 34, 0x00443030, sizeof(uint));
-        DwmSetWindowAttribute(window, 35, 0x002A1D1D, sizeof(uint));
-        DwmSetWindowAttribute(window, 36, 0x00F8EFF0, sizeof(uint));
+        DwmSetWindowAttribute(window, 34, 0x003C2D33, sizeof(uint));
+        DwmSetWindowAttribute(window, 35, 0x00231A1E, sizeof(uint));
+        DwmSetWindowAttribute(window, 36, 0x00FAEFF4, sizeof(uint));
     }
 
     [DllImport("user32.dll")]

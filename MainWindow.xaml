@@ -1,88 +1,132 @@
 <Window x:Class="PowerClipboard.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PowerClipboard · Einstellungen" Width="850" Height="700" MinWidth="720" MinHeight="490"
+        Title="PowerClipboard · Einstellungen" Width="850" Height="658" MinWidth="720" MinHeight="490"
         WindowStartupLocation="CenterScreen" Icon="Assets/PowerClipboard.ico"
         Background="{StaticResource Paper}" Foreground="{StaticResource Ink}"
         FontFamily="Segoe UI" FontSize="13">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="198"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="22,27,20,20">
-                <StackPanel DockPanel.Dock="Top">
-                    <Image Source="{StaticResource BrandIcon}" Width="47" Height="47" HorizontalAlignment="Left"/>
-                    <TextBlock Text="PowerClipboard" Margin="0,15,0,8" Foreground="{StaticResource Ink}"
-                               FontSize="18" FontWeight="SemiBold"/>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
-                    <TextBlock Text="Aktives Tastenkürzel" Foreground="{StaticResource Muted}" FontSize="12"/>
-                    <TextBlock x:Name="ActiveShortcut" Margin="0,6,0,0" Foreground="{StaticResource Accent}"
-                               FontWeight="SemiBold" TextWrapping="Wrap"/>
-                </StackPanel>
-                <Border/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
+                Padding="21,10">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Background="{StaticResource Field}" BorderBrush="{StaticResource SurfaceEdge}"
+                        BorderThickness="1" CornerRadius="15" Padding="10,6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Tastenkürzel" Foreground="{StaticResource Muted}" FontSize="11"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ActiveShortcut" Margin="9,0,0,0" Foreground="{StaticResource Accent}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Image Source="{StaticResource BrandIcon}" DockPanel.Dock="Left" Width="34" Height="34" Margin="0,0,9,0"/>
+                <TextBlock Text="PowerClipboard" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <TextBlock Text="Einstellungen" FontSize="28" FontWeight="SemiBold" Margin="24,22,24,15"/>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,0,24,4">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="21,14,21,4">
+            <StackPanel>
+                <TextBlock Text="Einstellungen" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="13"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="Verlauf" Style="{StaticResource SectionTitle}"/>
-                                <DockPanel Margin="0,0,0,7">
-                                    <TextBox x:Name="HistoryLimit" DockPanel.Dock="Right" Width="56" MaxLength="4" Style="{StaticResource DarkInput}"
-                                             AutomationProperties.Name="Maximale Einträge" Padding="5,3"/>
-                                    <TextBlock Text="Maximale Einträge" VerticalAlignment="Center"/>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.ColumnSpan="3" Style="{StaticResource FeatureCard}" MinHeight="166">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="112"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,11,0">
+                                <TextBlock Text="Verlauf" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBox x:Name="HistoryLimit" DockPanel.Dock="Left" Width="74" MaxLength="4"
+                                             Style="{StaticResource DarkInput}" FontSize="23" FontWeight="SemiBold"
+                                             AutomationProperties.Name="Maximale Einträge" Padding="7,3" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Maximale Einträge" Foreground="{StaticResource Muted}"
+                                               VerticalAlignment="Center" TextWrapping="Wrap"/>
                                 </DockPanel>
                                 <CheckBox x:Name="PersistHistory" Content="Lokal speichern" Style="{StaticResource Toggle}"/>
-                                <TextBlock Text="Der Verlauf bleibt nach einem Neustart verfügbar."
-                                           Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+                                <TextBlock Text="Der Verlauf bleibt nach einem Neustart verfügbar." Style="{StaticResource Hint}"/>
                             </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="Inhalte erfassen" Style="{StaticResource SectionTitle}"/>
-                                <CheckBox x:Name="TextFormat" Content="Text" Style="{StaticResource Toggle}"/>
-                                <CheckBox x:Name="ImageFormat" Content="Bilder" Style="{StaticResource Toggle}"/>
-                                <CheckBox x:Name="RichTextFormat" Content="Formatierte Inhalte" Style="{StaticResource Toggle}"/>
-                                <CheckBox x:Name="FileFormat" Content="Dateien" Style="{StaticResource Toggle}"/>
-                                <CheckBox x:Name="OtherFormat" Content="Sonstige Formate" Style="{StaticResource Toggle}"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="Windows" Style="{StaticResource SectionTitle}"/>
-                                <CheckBox x:Name="AutoStart" Content="Mit Windows starten" Style="{StaticResource Toggle}"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
+                            <Image Grid.Column="1" Source="{StaticResource HistoryArtwork}" Stretch="Uniform"
+                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="4" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource CardHeading}">
+                                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left">
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource CardGlyph}"/>
+                                </Border>
                                 <TextBlock Text="Beim Auswählen" Style="{StaticResource SectionTitle}"/>
-                                <CheckBox x:Name="CopyOnSelect" Content="In die Zwischenablage kopieren" Style="{StaticResource Toggle}"/>
-                                <CheckBox x:Name="PasteOnSelect" Content="Direkt einfügen" Style="{StaticResource Toggle}"/>
-                                <TextBlock Text="Beim Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage."
-                                           Style="{StaticResource Hint}" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
+                            </DockPanel>
+                            <CheckBox x:Name="CopyOnSelect" AutomationProperties.Name="In die Zwischenablage kopieren"
+                                  Style="{StaticResource Toggle}">
+                            <TextBlock Text="In die Zwischenablage kopieren" TextWrapping="Wrap"/>
+                        </CheckBox>
+                            <CheckBox x:Name="PasteOnSelect" Content="Direkt einfügen" Style="{StaticResource Toggle}"/>
+                            <TextBlock Text="Beim Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage."
+                                       Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" VerticalAlignment="Top" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource CardHeading}">
+                                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left">
+                                    <TextBlock Text="&#xE8A9;" Style="{StaticResource CardGlyph}"/>
+                                </Border>
+                                <TextBlock Text="Inhalte erfassen" Style="{StaticResource SectionTitle}"/>
+                            </DockPanel>
+                            <CheckBox x:Name="TextFormat" Content="Text" Style="{StaticResource Toggle}"/>
+                            <CheckBox x:Name="ImageFormat" Content="Bilder" Style="{StaticResource Toggle}"/>
+                            <CheckBox x:Name="RichTextFormat" Content="Formatierte Inhalte" Style="{StaticResource Toggle}"/>
+                            <CheckBox x:Name="FileFormat" Content="Dateien" Style="{StaticResource Toggle}"/>
+                            <CheckBox x:Name="OtherFormat" Content="Sonstige Formate" Style="{StaticResource Toggle}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource CardHeading}">
+                                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left">
+                                    <TextBlock Text="&#xE765;" Style="{StaticResource CardGlyph}"/>
+                                </Border>
+                                <TextBlock Text="Tastenkürzel" Style="{StaticResource SectionTitle}"/>
+                            </DockPanel>
+                            <WrapPanel Margin="0,0,0,8">
+                                <CheckBox x:Name="WindowsModifier" Content="Win" Margin="0,0,9,4"/>
+                                <CheckBox x:Name="ControlModifier" Content="Strg" Margin="0,0,9,4"/>
+                                <CheckBox x:Name="AltModifier" Content="Alt" Margin="0,0,9,4"/>
+                                <CheckBox x:Name="ShiftModifier" Content="Umschalt" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                            <DockPanel>
+                                <ComboBox x:Name="ShortcutKey" DisplayMemberPath="Name" Padding="6,5"
+                                          AutomationProperties.Name="Taste für das Tastenkürzel"/>
+                            </DockPanel>
+                            <Button Content="Win + V zurücksetzen" Click="ResetShortcut" Margin="0,9,0,0"
+                                    HorizontalAlignment="Left" MinHeight="30" Padding="9,4"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Row="1" Grid.Column="4">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Menüposition" Style="{StaticResource SectionTitle}"/>
+                                <DockPanel Style="{StaticResource CardHeading}">
+                                    <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left">
+                                        <TextBlock Text="&#xE707;" Style="{StaticResource CardGlyph}"/>
+                                    </Border>
+                                    <TextBlock Text="Menüposition" Style="{StaticResource SectionTitle}"/>
+                                </DockPanel>
                                 <ComboBox x:Name="Position" AutomationProperties.Name="Menüposition" Padding="7,5">
                                     <ComboBoxItem Content="Am Eingabefeld"/>
                                     <ComboBoxItem Content="Unten rechts auf dem Bildschirm"/>
@@ -92,32 +136,26 @@
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Tastenkürzel" Style="{StaticResource SectionTitle}"/>
-                                <WrapPanel Margin="0,0,0,8">
-                                    <CheckBox x:Name="WindowsModifier" Content="Win" Margin="0,0,9,4"/>
-                                    <CheckBox x:Name="ControlModifier" Content="Strg" Margin="0,0,9,4"/>
-                                    <CheckBox x:Name="AltModifier" Content="Alt" Margin="0,0,9,4"/>
-                                    <CheckBox x:Name="ShiftModifier" Content="Umschalt" Margin="0,0,0,4"/>
-                                </WrapPanel>
-                                <DockPanel>
-                                    <ComboBox x:Name="ShortcutKey" DisplayMemberPath="Name" Padding="6,5"
-                                              AutomationProperties.Name="Taste für das Tastenkürzel"/>
+                                <DockPanel Style="{StaticResource CardHeading}">
+                                    <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left">
+                                        <TextBlock Text="&#xE7F4;" Style="{StaticResource CardGlyph}"/>
+                                    </Border>
+                                    <TextBlock Text="Windows" Style="{StaticResource SectionTitle}"/>
                                 </DockPanel>
-                                <Button Content="Win + V zurücksetzen" Click="ResetShortcut" Margin="0,9,0,0"
-                                        HorizontalAlignment="Left" MinHeight="30" Padding="9,4"/>
+                                <CheckBox x:Name="AutoStart" Content="Mit Windows starten" Style="{StaticResource Toggle}"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </Grid>
-            </ScrollViewer>
-            <Border Grid.Row="2" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"
-                    Padding="24,13">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Speichern" Click="Save"/>
-                    <TextBlock x:Name="Status" Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"/>
-                </DockPanel>
-            </Border>
-        </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"
+                Padding="21,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Speichern" Click="Save"/>
+                <TextBlock x:Name="Status" Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

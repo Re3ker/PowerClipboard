@@ -111,6 +111,14 @@ public partial class ClipboardPopup : Window
     {
         private readonly Lazy<BitmapSource?> image = new(() => ClipboardFormats.Thumbnail(entry));
         public ClipEntry Entry => entry;
+        public string Glyph => entry.Kind switch
+        {
+            ClipKind.Text => "\uE8D2",
+            ClipKind.RichText => "\uE8A5",
+            ClipKind.Image => "\uEB9F",
+            ClipKind.Files => "\uE8B7",
+            _ => "\uE8B0"
+        };
         public BitmapSource? Image => image.Value;
         public bool HasImage => entry.Kind == ClipKind.Image && Image is not null;
         public string TimeLabel => entry.Time.ToLocalTime().Date == DateTime.Today

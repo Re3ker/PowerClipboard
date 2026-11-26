@@ -3,64 +3,130 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <SolidColorBrush x:Key="Accent" Color="#71C7FB"/>
-        <SolidColorBrush x:Key="Mint" Color="#62D896"/>
-        <SolidColorBrush x:Key="AccentLight" Color="#222B3B"/>
-        <SolidColorBrush x:Key="Ink" Color="#F0EFF8"/>
-        <SolidColorBrush x:Key="Muted" Color="#AAA8C2"/>
-        <SolidColorBrush x:Key="Line" Color="#303044"/>
-        <SolidColorBrush x:Key="HoverLine" Color="#575873"/>
-        <SolidColorBrush x:Key="FocusLine" Color="#76BDE9"/>
-        <SolidColorBrush x:Key="Field" Color="#202030"/>
+        <SolidColorBrush x:Key="Accent" Color="#C8B2F7"/>
+        <SolidColorBrush x:Key="AccentLight" Color="#332944"/>
+        <SolidColorBrush x:Key="Ink" Color="#F4EFFA"/>
+        <SolidColorBrush x:Key="Muted" Color="#B4ADBF"/>
+        <SolidColorBrush x:Key="Line" Color="#332D3C"/>
+        <SolidColorBrush x:Key="HoverLine" Color="#76608F"/>
+        <SolidColorBrush x:Key="FocusLine" Color="#D0AFFD"/>
+        <SolidColorBrush x:Key="Field" Color="#17141F"/>
+        <SolidColorBrush x:Key="TextSelection" Color="#694D87"/>
         <SolidColorBrush x:Key="Error" Color="#FF9FAE"/>
         <LinearGradientBrush x:Key="Paper" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#181822" Offset="0"/>
-            <GradientStop Color="#13131B" Offset=".6"/>
-            <GradientStop Color="#161520" Offset="1"/>
+            <GradientStop Color="#18161F" Offset="0"/>
+            <GradientStop Color="#15131B" Offset=".48"/>
+            <GradientStop Color="#100E16" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="Chrome" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#252536" Offset="0"/>
-            <GradientStop Color="#1D1D2A" Offset=".24"/>
-            <GradientStop Color="#171721" Offset="1"/>
+            <GradientStop Color="#24202D" Offset="0"/>
+            <GradientStop Color="#1E1A26" Offset=".32"/>
+            <GradientStop Color="#191620" Offset="1"/>
         </LinearGradientBrush>
-        <LinearGradientBrush x:Key="Surface" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#242434" Offset="0"/>
-            <GradientStop Color="#1E1E2B" Offset=".28"/>
-            <GradientStop Color="#1A1A25" Offset="1"/>
+        <RadialGradientBrush x:Key="Surface" Center="0,0" GradientOrigin="0,0" RadiusX="1.3" RadiusY="1.85">
+            <GradientStop Color="#272331" Offset="0"/>
+            <GradientStop Color="#221E2B" Offset=".47"/>
+            <GradientStop Color="#1C1924" Offset="1"/>
+        </RadialGradientBrush>
+        <LinearGradientBrush x:Key="SurfaceEdge" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#3F374C" Offset="0"/>
+            <GradientStop Color="#332D3D" Offset=".43"/>
+            <GradientStop Color="#272230" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="ControlSurface" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#303046" Offset="0"/>
-            <GradientStop Color="#212133" Offset=".34"/>
-            <GradientStop Color="#20202D" Offset="1"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="PrimarySurface" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#285747" Offset="0"/>
-            <GradientStop Color="#1A3D32" Offset=".35"/>
-            <GradientStop Color="#18332B" Offset="1"/>
+            <GradientStop Color="#353040" Offset="0"/>
+            <GradientStop Color="#2A2535" Offset=".34"/>
+            <GradientStop Color="#211D2B" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="SelectedSurface" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#293A42" Offset="0"/>
-            <GradientStop Color="#23293A" Offset=".55"/>
-            <GradientStop Color="#26243D" Offset="1"/>
+            <GradientStop Color="#423251" Offset="0"/>
+            <GradientStop Color="#30263F" Offset=".54"/>
+            <GradientStop Color="#34273E" Offset="1"/>
         </LinearGradientBrush>
+        <LinearGradientBrush x:Key="SelectedEdge" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#9F85D8" Offset="0"/>
+            <GradientStop Color="#684591" Offset=".53"/>
+            <GradientStop Color="#A26DBB" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#DCC6FF" Offset="0"/>
+            <GradientStop Color="#C9ACFA" Offset=".38"/>
+            <GradientStop Color="#BDA0F4" Offset=".7"/>
+            <GradientStop Color="#B890EC" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="FeatureEdge" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#B49AFC" Offset="0"/>
+            <GradientStop Color="#6454AB" Offset=".27"/>
+            <GradientStop Color="#604180" Offset=".68"/>
+            <GradientStop Color="#CC88D9" Offset="1"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="FeatureSurface" Center=".12,0" GradientOrigin=".12,0" RadiusX="1" RadiusY="1.7">
+            <GradientStop Color="#493267" Offset="0"/>
+            <GradientStop Color="#2F2349" Offset=".39"/>
+            <GradientStop Color="#241C38" Offset=".74"/>
+            <GradientStop Color="#20172F" Offset="1"/>
+        </RadialGradientBrush>
         <DrawingImage x:Key="BrandIcon">
             <DrawingImage.Drawing>
                 <DrawingGroup>
-                    <GeometryDrawing>
-                        <GeometryDrawing.Brush>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Offset="0" Color="#357C79"/>
-                                <GradientStop Offset=".52" Color="#38648B"/>
-                                <GradientStop Offset="1" Color="#624392"/>
-                            </LinearGradientBrush>
-                        </GeometryDrawing.Brush>
+                    <GeometryDrawing Brush="{StaticResource ControlSurface}">
                         <GeometryDrawing.Geometry>
-                            <RectangleGeometry Rect="1,1,30,30" RadiusX="6" RadiusY="6"/>
+                            <RectangleGeometry Rect="1,1,30,30" RadiusX="8" RadiusY="8"/>
                         </GeometryDrawing.Geometry>
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="{StaticResource SelectedEdge}" Thickness="1"/>
+                        </GeometryDrawing.Pen>
                     </GeometryDrawing>
-                    <GeometryDrawing Brush="White" Geometry="M8,8 H24 V25 H8 Z"/>
-                    <GeometryDrawing Brush="#54749E" Geometry="M11,14 H21 V16 H11 Z M11,19 H18 V21 H11 Z"/>
-                    <GeometryDrawing Brush="#B2F3D7" Geometry="M11,7 H12 A4,3 0 0 1 20,7 H21 V11 H11 Z"/>
+                    <GeometryDrawing Brush="{StaticResource AccentGradient}" Geometry="M8,8 H24 V25 H8 Z"/>
+                    <GeometryDrawing Brush="#493257" Geometry="M11,14 H21 V16 H11 Z M11,19 H18 V21 H11 Z"/>
+                    <GeometryDrawing Brush="#F0DDFF" Geometry="M11,7 H12 A4,3 0 0 1 20,7 H21 V11 H11 Z"/>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <DrawingImage x:Key="HistoryArtwork">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Geometry="M0,0 H150 V132 H0 Z">
+                        <GeometryDrawing.Brush>
+                            <RadialGradientBrush Center=".56,.5" GradientOrigin=".56,.5" RadiusX=".5" RadiusY=".48">
+                                <GradientStop Color="#9A8558D6" Offset="0"/>
+                                <GradientStop Color="#24714BBA" Offset=".58"/>
+                                <GradientStop Color="#00714BBA" Offset="1"/>
+                            </RadialGradientBrush>
+                        </GeometryDrawing.Brush>
+                    </GeometryDrawing>
+                    <DrawingGroup>
+                        <DrawingGroup.Transform>
+                            <RotateTransform Angle="-17" CenterX="78" CenterY="68"/>
+                        </DrawingGroup.Transform>
+                        <GeometryDrawing Brush="#3D2A66">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="29,39,81,72" RadiusX="13" RadiusY="13"/>
+                            </GeometryDrawing.Geometry>
+                            <GeometryDrawing.Pen><Pen Brush="#775BA8" Thickness="1"/></GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#675194">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="36,32,81,72" RadiusX="13" RadiusY="13"/>
+                            </GeometryDrawing.Geometry>
+                            <GeometryDrawing.Pen><Pen Brush="#AB8EDD" Thickness="1"/></GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Brush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#BDB1FF" Offset="0"/>
+                                    <GradientStop Color="#8A6AF4" Offset=".38"/>
+                                    <GradientStop Color="#915AD4" Offset=".74"/>
+                                    <GradientStop Color="#D88DBE" Offset="1"/>
+                                </LinearGradientBrush>
+                            </GeometryDrawing.Brush>
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="44,24,81,72" RadiusX="13" RadiusY="13"/>
+                            </GeometryDrawing.Geometry>
+                            <GeometryDrawing.Pen><Pen Brush="#DFBFFA" Thickness="1"/></GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#CCF8E9FF" Geometry="M72,30 H98 V37 H72 Z M60,50 H108 V54 H60 Z M60,63 H98 V67 H60 Z M60,76 H88 V80 H60 Z"/>
+                    </DrawingGroup>
                 </DrawingGroup>
             </DrawingImage.Drawing>
         </DrawingImage>
@@ -100,23 +166,107 @@
             </Setter>
         </Style>
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
-            <Setter Property="Background" Value="{StaticResource PrimarySurface}"/>
-            <Setter Property="BorderBrush" Value="#386954"/>
+            <Setter Property="Foreground" Value="#24182E"/>
+            <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+            <Setter Property="BorderBrush" Value="#D8BEFA"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Surface}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceEdge}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="13"/>
-            <Setter Property="Padding" Value="17"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Padding" Value="16,13"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="FeatureCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Background" Value="{StaticResource FeatureSurface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource FeatureEdge}"/>
+            <Setter Property="Padding" Value="18,14"/>
+        </Style>
+        <Style x:Key="IconTile" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource ControlSurface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceEdge}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,9,0"/>
+        </Style>
+        <Style x:Key="CardGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="CardHeading" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,0,0,7"/>
+        </Style>
+        <Style x:Key="ScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Background" Value="#16131D"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton x:Name="PageBefore" Style="{StaticResource ScrollPage}"
+                                                  Command="{x:Static ScrollBar.PageUpCommand}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="Grip" Margin="2" Background="#655475" CornerRadius="3"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Grip" Property="Background" Value="#A592BA"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton x:Name="PageAfter" Style="{StaticResource ScrollPage}"
+                                                  Command="{x:Static ScrollBar.PageDownCommand}"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                                <Setter TargetName="PageBefore" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}"/>
+                                <Setter TargetName="PageAfter" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="9"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -127,7 +277,7 @@
             <Setter Property="Background" Value="{StaticResource Field}"/>
             <Setter Property="Foreground" Value="{StaticResource Ink}"/>
             <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
-            <Setter Property="SelectionBrush" Value="#5267A1"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource TextSelection}"/>
             <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Template">
@@ -164,7 +314,7 @@
                                 <Setter TargetName="ItemSurface" Property="Background" Value="{StaticResource AccentLight}"/>
                             </Trigger>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ItemSurface" Property="Background" Value="#353750"/>
+                                <Setter TargetName="ItemSurface" Property="Background" Value="#433452"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -240,7 +390,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Border x:Name="Square" Width="13" Height="13" BorderBrush="{StaticResource HoverLine}"
                                         BorderThickness="1" Background="{StaticResource Field}" CornerRadius="3" Margin="0,0,4,0">
-                                    <Path x:Name="Checkmark" Data="M2,5 L4,7 L8,2" Stroke="{StaticResource Mint}"
+                                    <Path x:Name="Checkmark" Data="M2,5 L4,7 L8,2" Stroke="{StaticResource Accent}"
                                           StrokeThickness="1.5" Visibility="Hidden" HorizontalAlignment="Center"
                                           VerticalAlignment="Center"/>
                                 </Border>
@@ -249,8 +399,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Mint}"/>
-                                <Setter TargetName="Square" Property="Background" Value="#203C32"/>
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Square" Property="Background" Value="#382B4A"/>
                                 <Setter TargetName="Checkmark" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
@@ -272,8 +422,9 @@
                                 Background="Transparent" Padding="0,3">
                             <DockPanel LastChildFill="True">
                                 <Border x:Name="Track" DockPanel.Dock="Right" Width="34" Height="19"
-                                        Background="#35354A" CornerRadius="10" Margin="12,0,0,0">
-                                    <Ellipse x:Name="Thumb" Width="13" Height="13" Fill="#C0BED2" Margin="3"
+                                        Background="#211C2A" BorderBrush="#4E405E" BorderThickness="1"
+                                        CornerRadius="10" Margin="12,0,0,0">
+                                    <Ellipse x:Name="Thumb" Width="13" Height="13" Fill="#B4ADBF" Margin="2"
                                              HorizontalAlignment="Left"/>
                                 </Border>
                                 <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
@@ -281,15 +432,16 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#285944"/>
-                                <Setter TargetName="Thumb" Property="Fill" Value="{StaticResource Mint}"/>
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource SelectedSurface}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource SelectedEdge}"/>
+                                <Setter TargetName="Thumb" Property="Fill" Value="{StaticResource AccentGradient}"/>
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="ToggleFocus" Property="BorderBrush" Value="{StaticResource FocusLine}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ToggleFocus" Property="Background" Value="#292938"/>
+                                <Setter TargetName="ToggleFocus" Property="Background" Value="#32273D"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
