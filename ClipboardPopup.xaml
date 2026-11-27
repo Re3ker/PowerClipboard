@@ -7,10 +7,98 @@
         FontSize="13" FontFamily="Segoe UI">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibilityOf"/>
+        <LinearGradientBrush x:Key="MarkHoverSurface" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#382733" Offset="0"/>
+            <GradientStop Color="#29212D" Offset="1"/>
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="MarkHoverEdge" Color="#8D596B"/>
+        <LinearGradientBrush x:Key="MarkedSurface" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#492D3B" Offset="0"/>
+            <GradientStop Color="#372530" Offset=".55"/>
+            <GradientStop Color="#30212C" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="MarkedEdge" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#B57686" Offset="0"/>
+            <GradientStop Color="#764B5D" Offset="1"/>
+        </LinearGradientBrush>
+        <Style x:Key="EntryMarkIcon" TargetType="CheckBox">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0,2,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="AutomationProperties.Name" Value="Eintrag zum Löschen markieren"/>
+            <Setter Property="ToolTip" Value="Eintrag zum Löschen markieren"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Tile" Style="{StaticResource IconTile}" Width="32" Height="32"
+                                Margin="0" CornerRadius="16" Background="{StaticResource AccentLight}">
+                            <Grid>
+                                <TextBlock x:Name="KindGlyph" Style="{StaticResource CardGlyph}" Text="{Binding Glyph}"/>
+                                <TextBlock x:Name="MarkedGlyph" Style="{StaticResource CardGlyph}" Text="&#xE73E;"
+                                           Foreground="#FFF9FA" Visibility="Collapsed"/>
+                                <Border x:Name="MarkHint" Width="13" Height="13" CornerRadius="7"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2"
+                                        BorderBrush="{StaticResource MarkHoverEdge}" BorderThickness="1"
+                                        Background="{StaticResource Field}" Opacity="0" IsHitTestVisible="False">
+                                    <TextBlock Style="{StaticResource CardGlyph}" Text="&#xE73E;" FontSize="8"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/>
+                                    <Condition Binding="{Binding IsMarked}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <MultiDataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="MarkHint" Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </MultiDataTrigger.EnterActions>
+                                <MultiDataTrigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="MarkHint" Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </MultiDataTrigger.ExitActions>
+                            </MultiDataTrigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tile" Property="Background" Value="#754B5B"/>
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="#A66A7A"/>
+                                <Setter TargetName="KindGlyph" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="MarkedGlyph" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="MarkHint" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource FocusLine}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="AutomationProperties.Name" Value="Markierung des Eintrags aufheben"/>
+                    <Setter Property="ToolTip" Value="Markierung aufheben"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Border BorderThickness="1" BorderBrush="{StaticResource Line}">
         <Grid>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -48,7 +136,22 @@
                              BorderThickness="0" Margin="30,0,4,0" Padding="3,8" TextChanged="SearchChanged"/>
                 </Grid>
             </Border>
-            <Grid Grid.Row="2" Margin="13,0,13,0">
+            <DockPanel Grid.Row="2" Margin="24,0,13,8">
+                <CheckBox x:Name="MarkAll" DockPanel.Dock="Left" VerticalAlignment="Center"
+                          AutomationProperties.Name="Alle Einträge markieren" ToolTip="Alle Einträge markieren"
+                          IsEnabled="False" Click="ToggleAllMarks">
+                    <CheckBox.LayoutTransform>
+                        <ScaleTransform ScaleX="1.23" ScaleY="1.23"/>
+                    </CheckBox.LayoutTransform>
+                </CheckBox>
+                <Button x:Name="ClearMarked" DockPanel.Dock="Right" Content="&#xE74D;"
+                        FontFamily="Segoe MDL2 Assets" FontSize="14" Width="32" Height="28" MinHeight="0"
+                        HorizontalContentAlignment="Center" Padding="0" IsEnabled="False" Click="DeleteMarked"
+                        AutomationProperties.Name="Markierte Verlaufseinträge löschen"
+                        ToolTip="Markierte Verlaufseinträge löschen"/>
+                <Grid/>
+            </DockPanel>
+            <Grid Grid.Row="3" Margin="13,0,13,0">
                 <ListBox x:Name="Entries" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}"
                          VirtualizingPanel.ScrollUnit="Pixel"
                          VirtualizingStackPanel.VirtualizationMode="Recycling"
@@ -72,18 +175,42 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Row" Padding="10,8,10,9" CornerRadius="13"
-                                                BorderThickness="1" BorderBrush="{StaticResource SurfaceEdge}" Background="{StaticResource Surface}">
-                                            <ContentPresenter/>
-                                        </Border>
+                                        <Grid>
+                                            <Border x:Name="Row" CornerRadius="13" BorderThickness="1"
+                                                    BorderBrush="{StaticResource SurfaceEdge}" Background="{StaticResource Surface}"/>
+                                            <Border x:Name="HoverTint" CornerRadius="13" BorderThickness="1"
+                                                    BorderBrush="{StaticResource MarkHoverEdge}"
+                                                    Background="{StaticResource MarkHoverSurface}" Opacity="0" IsHitTestVisible="False"/>
+                                            <ContentPresenter Margin="11,9,11,10"/>
+                                        </Grid>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource HoverLine}"/>
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="HoverTint" Storyboard.TargetProperty="Opacity"
+                                                                             To="1" Duration="0:0:0.16"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="HoverTint" Storyboard.TargetProperty="Opacity"
+                                                                             To="0" Duration="0:0:0.12"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="Row" Property="Background" Value="{StaticResource SelectedSurface}"/>
                                                 <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource FeatureEdge}"/>
                                             </Trigger>
+                                            <DataTrigger Binding="{Binding IsMarked}" Value="True">
+                                                <Setter TargetName="Row" Property="Background" Value="{StaticResource MarkedSurface}"/>
+                                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource MarkedEdge}"/>
+                                                <Setter TargetName="HoverTint" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Setter.Value>
@@ -93,11 +220,8 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel>
-                                <Border DockPanel.Dock="Left" Style="{StaticResource IconTile}" Width="32" Height="32" CornerRadius="16"
-                                        Background="{StaticResource AccentLight}"
-                                        VerticalAlignment="Top" Margin="0,2,10,0">
-                                    <TextBlock Style="{StaticResource CardGlyph}" Text="{Binding Glyph}"/>
-                                </Border>
+                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource EntryMarkIcon}"
+                                          IsChecked="{Binding IsMarked, Mode=OneWay}" Click="ToggleEntryMark"/>
                                 <StackPanel>
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding TimeLabel}" Foreground="{StaticResource Muted}" FontSize="11" Margin="8,0,0,0"/>
@@ -116,7 +240,7 @@
                 <TextBlock x:Name="EmptyState" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
                            Margin="25" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
             </Grid>
-            <Border Grid.Row="3" Padding="14,8" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="4" Padding="14,8" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
                 <DockPanel>
                     <TextBlock x:Name="ShortcutLabel" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="11"/>
                     <TextBlock x:Name="EntryCount" Foreground="{StaticResource Muted}" FontSize="11"

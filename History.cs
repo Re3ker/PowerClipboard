@@ -90,9 +90,22 @@ internal sealed class History
         MarkChanged();
     }
 
-    internal IReadOnlyList<ClipEntry> VisibleEntries()
+    internal void Remove(IReadOnlySet<ClipEntry> selected)
     {
-        return entries.Select(Filter).OfType<ClipEntry>().ToArray();
+        if (entries.RemoveAll(selected.Contains) == 0)
+            return;
+
+        bytes = entries.Sum(entry => entry.Size);
+        newestFingerprint = entries.Select(Filter).FirstOrDefault(entry => entry is not null)?.Fingerprint();
+        MarkChanged();
+        SavePending();
+    }
+
+    internal IEnumerable<(ClipEntry Stored, ClipEntry Display)> VisibleEntries()
+    {
+        foreach (var entry in entries)
+            if (Filter(entry) is { } display)
+                yield return (entry, display);
     }
 
     private ClipEntry? Filter(ClipEntry entry)

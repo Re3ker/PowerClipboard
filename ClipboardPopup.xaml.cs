@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -14,6 +15,7 @@ public partial class ClipboardPopup : Window
     private readonly History history;
     private readonly bool canSelect;
     private readonly Action showSettings;
+    private readonly HashSet<ClipEntry> marked = new(ReferenceEqualityComparer.Instance);
     private readonly DispatcherTimer scrollAnimation = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
     private ScrollViewer? historyScroll;
     private ScrollBar? historyBar;
@@ -202,8 +204,10 @@ public partial class ClipboardPopup : Window
         pressedRow = null;
         var query = Search.Text.Trim();
         SearchPlaceholder.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        var filtered = history.VisibleEntries().Where(entry => entry.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))
-            .Select(entry => new Row(entry)).ToArray();
+        marked.IntersectWith(history.Entries);
+        var filtered = history.VisibleEntries()
+            .Where(entry => entry.Display.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            .Select(entry => new Row(entry.Stored, entry.Display) { IsMarked = marked.Contains(entry.Stored) }).ToArray();
         Entries.ItemsSource = filtered;
         Entries.SelectedIndex = filtered.Length == 0 ? -1 : 0;
         EmptyState.Text = query.Length > 0
@@ -212,9 +216,51 @@ public partial class ClipboardPopup : Window
         EmptyState.Visibility = filtered.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EntryCount.Foreground = (Brush)FindResource("Muted");
         EntryCount.Text = !canSelect ? "Auswahlaktionen deaktiviert" : filtered.Length == 1 ? "1 Eintrag" : $"{filtered.Length} Einträge";
+        UpdateMarkControls();
     }
 
-    private void SearchChanged(object sender, TextChangedEventArgs e) => Refresh();
+    private void SearchChanged(object sender, TextChangedEventArgs e)
+    {
+        marked.Clear();
+        Refresh();
+    }
+
+    private int MarkScopeCount => Search.Text.Trim().Length == 0 ? history.Entries.Count : Entries.Items.Count;
+
+    private void UpdateMarkControls()
+    {
+        int count = MarkScopeCount;
+        MarkAll.IsEnabled = count > 0;
+        MarkAll.ToolTip = Search.Text.Trim().Length == 0 ? "Alle Einträge markieren" : "Alle Suchtreffer markieren";
+        MarkAll.IsChecked = marked.Count == 0 ? false : marked.Count == count ? true : null;
+        ClearMarked.IsEnabled = marked.Count > 0;
+    }
+
+    private void ToggleAllMarks(object sender, RoutedEventArgs e)
+    {
+        bool selectAll = marked.Count != MarkScopeCount;
+        marked.Clear();
+        var rows = Entries.Items.OfType<Row>();
+        if (selectAll)
+            marked.UnionWith(Search.Text.Trim().Length == 0 ? history.Entries : rows.Select(row => row.Stored));
+        foreach (var row in rows)
+            row.IsMarked = selectAll;
+        UpdateMarkControls();
+    }
+
+    private void ToggleEntryMark(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: Row row } checkbox)
+            return;
+        row.IsMarked = checkbox.IsChecked == true;
+        if (row.IsMarked)
+            marked.Add(row.Stored);
+        else
+            marked.Remove(row.Stored);
+        UpdateMarkControls();
+    }
+
+    private void DeleteMarked(object sender, RoutedEventArgs e) => history.Remove(marked);
 
     private void OnKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -226,7 +272,8 @@ public partial class ClipboardPopup : Window
             Entries.ScrollIntoView(Entries.SelectedItem);
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter && (Search.IsKeyboardFocusWithin || Entries.IsKeyboardFocusWithin) &&
+        else if (e.Key == Key.Enter && Keyboard.FocusedElement is not CheckBox &&
+                 (Search.IsKeyboardFocusWithin || Entries.IsKeyboardFocusWithin) &&
                  Entries.SelectedItem is Row row)
         {
             Select(row);
@@ -241,8 +288,14 @@ public partial class ClipboardPopup : Window
     private void OnEntriesPointerDown(object sender, MouseButtonEventArgs e)
     {
         scrollAnimation.Stop();
+        pressedRow = null;
+        var source = e.OriginalSource as DependencyObject;
+        for (var element = source; element is Visual && element is not ListBoxItem; element = VisualTreeHelper.GetParent(element))
+            if (element is CheckBox)
+                return;
+
         pressPosition = e.GetPosition(Entries);
-        pressedRow = RowAt(e.OriginalSource as DependencyObject);
+        pressedRow = RowAt(source);
         if (!IsActive && pressedRow is not null)
             e.Handled = true;
     }
@@ -276,10 +329,24 @@ public partial class ClipboardPopup : Window
 
     private void CloseMenu(object sender, RoutedEventArgs e) => Close();
 
-    private sealed class Row(ClipEntry entry)
+    private sealed class Row(ClipEntry stored, ClipEntry entry) : INotifyPropertyChanged
     {
         private readonly Lazy<BitmapSource?> image = new(() => ClipboardFormats.Thumbnail(entry));
+        private bool isMarked;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public ClipEntry Stored => stored;
         public ClipEntry Entry => entry;
+        public bool IsMarked
+        {
+            get => isMarked;
+            set
+            {
+                if (isMarked == value)
+                    return;
+                isMarked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsMarked)));
+            }
+        }
         public string Glyph => entry.Kind switch
         {
             ClipKind.Text => "\uE8D2",

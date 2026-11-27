@@ -406,6 +406,11 @@
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="CheckFocus" Property="BorderBrush" Value="{StaticResource FocusLine}"/>
                             </Trigger>
+                            <Trigger Property="IsChecked" Value="{x:Null}">
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Checkmark" Property="Data" Value="M2,5 L8,5"/>
+                                <Setter TargetName="Checkmark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
