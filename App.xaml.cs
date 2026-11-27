@@ -62,20 +62,11 @@ public partial class App : Application
         using var stream = GetResourceStream(new Uri("/PowerClipboard;component/Assets/PowerClipboard.ico", UriKind.Relative)).Stream;
         using var icon = new System.Drawing.Icon(stream);
         trayIcon = (System.Drawing.Icon)icon.Clone();
-        trayMenu = new Forms.ContextMenuStrip
-        {
-            BackColor = TrayMenuRenderer.SurfaceColor,
-            ForeColor = TrayMenuRenderer.TextColor,
-            Renderer = new TrayMenuRenderer(),
-            Padding = new Forms.Padding(4),
-            ShowImageMargin = false
-        };
+        trayMenu = new TrayContextMenu();
         trayMenu.Items.Add("Verlauf öffnen", null, (_, _) => Dispatcher.BeginInvoke(() => _ = OpenHistory(0, 0)));
         trayMenu.Items.Add("Einstellungen", null, (_, _) => Dispatcher.BeginInvoke(ShowSettings));
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
         trayMenu.Items.Add("Beenden", null, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()));
-        foreach (var item in trayMenu.Items.OfType<Forms.ToolStripMenuItem>())
-            item.Padding = new Forms.Padding(8, 3, 8, 3);
         tray = new Forms.NotifyIcon { Text = "PowerClipboard", Icon = trayIcon, ContextMenuStrip = trayMenu, Visible = true };
         tray.MouseDoubleClick += (_, args) =>
         {
