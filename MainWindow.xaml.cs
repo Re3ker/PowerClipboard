@@ -20,6 +20,7 @@ public partial class MainWindow : Window
         var value = app.Options;
         HistoryLimit.Text = value.HistoryLimit.ToString();
         PersistHistory.IsChecked = value.PersistHistory;
+        KeepHistoryOpen.IsChecked = value.KeepHistoryOpen;
         CopyOnSelect.IsChecked = value.CopyOnSelect;
         PasteOnSelect.IsChecked = value.PasteOnSelect;
         TextFormat.IsChecked = value.Text;
@@ -74,6 +75,7 @@ public partial class MainWindow : Window
         {
             HistoryLimit = limit,
             PersistHistory = PersistHistory.IsChecked == true,
+            KeepHistoryOpen = KeepHistoryOpen.IsChecked == true,
             CopyOnSelect = CopyOnSelect.IsChecked == true,
             PasteOnSelect = PasteOnSelect.IsChecked == true,
             Text = TextFormat.IsChecked == true,

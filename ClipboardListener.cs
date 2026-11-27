@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -6,12 +8,14 @@ namespace PowerClipboard;
 
 internal sealed class ClipboardListener : IDisposable
 {
-    private readonly HwndSource source;
+    private readonly Dispatcher ui;
     private readonly Func<Settings> options;
     private readonly Action<ClipEntry> receive;
     private readonly Dispatcher worker;
-    private bool disposed;
-    private int captureQueued;
+    private volatile bool disposed;
+    private long notification;
+    private bool captureQueued;
+    private bool capturing;
 
     [DllImport("ole32.dll")]
     private static extern int OleInitialize(nint reserved);
@@ -19,74 +23,113 @@ internal sealed class ClipboardListener : IDisposable
     [DllImport("ole32.dll")]
     private static extern void OleUninitialize();
 
-    internal ClipboardListener(HwndSource source, Func<Settings> options, Action<ClipEntry> receive)
+    internal ClipboardListener(Dispatcher ui, Func<Settings> options, Action<ClipEntry> receive)
     {
-        this.source = source;
+        this.ui = ui;
         this.options = options;
         this.receive = receive;
         var ready = new TaskCompletionSource<Dispatcher>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            int result = OleInitialize(0);
-            if (result < 0)
-            {
-                ready.SetException(Marshal.GetExceptionForHR(result)!);
-                return;
-            }
-            ready.SetResult(Dispatcher.CurrentDispatcher);
-            try { Dispatcher.Run(); }
-            finally { OleUninitialize(); }
-        }) { IsBackground = true, Name = "PowerClipboard clipboard reader" };
+        var thread = new Thread(() => Listen(ready)) { IsBackground = true, Name = "PowerClipboard clipboard reader" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         worker = ready.Task.GetAwaiter().GetResult();
+    }
 
-        source.AddHook(OnMessage);
-        if (!WindowsNative.AddClipboardFormatListener(source.Handle))
+    private void Listen(TaskCompletionSource<Dispatcher> ready)
+    {
+        try
         {
-            int error = Marshal.GetLastPInvokeError();
-            Dispose();
-            throw new System.ComponentModel.Win32Exception(error);
+            Marshal.ThrowExceptionForHR(OleInitialize(0));
+            try
+            {
+                using var source = new HwndSource(new HwndSourceParameters("PowerClipboard Clipboard")
+                {
+                    ParentWindow = new nint(-3)
+                });
+                source.AddHook(OnMessage);
+                var handle = source.Handle;
+                if (!WindowsNative.AddClipboardFormatListener(handle))
+                    throw new Win32Exception(Marshal.GetLastPInvokeError());
+                ready.SetResult(source.Dispatcher);
+                try { Dispatcher.Run(); }
+                finally { WindowsNative.RemoveClipboardFormatListener(handle); }
+            }
+            finally { OleUninitialize(); }
+        }
+        catch (Exception error) when (!ready.Task.IsCompleted)
+        {
+            ready.SetException(error);
         }
     }
 
     private nint OnMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
     {
-        // A delayed clipboard source may signal an update before advancing the sequence number.
-        if (message == WindowsNative.ClipboardUpdate && Interlocked.Exchange(ref captureQueued, 1) == 0)
-            worker.BeginInvoke(DispatcherPriority.Normal, Capture);
+        if (!disposed && message == WindowsNative.ClipboardUpdate)
+        {
+            notification++;
+            Trace.WriteLine($"Clipboard {notification}: notified at {Stopwatch.GetTimestamp()}");
+            if (!capturing && !captureQueued)
+                Capture(attempt: 0);
+        }
         return 0;
     }
 
-    private void Capture()
+    private void QueueCapture(int attempt)
     {
-        Interlocked.Exchange(ref captureQueued, 0);
-        var settings = options();
-        for (int attempt = 0; attempt < 5; attempt++)
+        if (disposed || captureQueued || capturing)
+            return;
+        captureQueued = true;
+        var request = notification;
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Normal,
+            () => Capture(request == notification ? attempt : 0));
+    }
+
+    private void Capture(int attempt)
+    {
+        captureQueued = false;
+        if (disposed)
+            return;
+        var request = notification;
+        var sequence = WindowsNative.GetClipboardSequenceNumber();
+        capturing = true;
+        try
         {
-            try
-            {
-                if (ClipboardFormats.Capture(settings) is { } entry)
-                    source.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-                    {
-                        if (!disposed) receive(entry);
-                    });
-                return;
-            }
-            catch (Exception error) when (error is ExternalException or ArgumentException or InvalidOperationException)
-            {
-                Thread.Sleep(20);
-            }
+            var entry = ClipboardFormats.Capture(options());
+            Trace.WriteLine($"Clipboard {request}: {(entry is null ? "skipped" : "read")} at {Stopwatch.GetTimestamp()}");
+            if (entry is not null)
+                ui.BeginInvoke(DispatcherPriority.Background, () =>
+                {
+                    if (disposed)
+                        return;
+                    receive(entry);
+                    Trace.WriteLine($"Clipboard {request}: history processed at {Stopwatch.GetTimestamp()}");
+                });
         }
+        catch (Exception error) when (error is ExternalException or ArgumentException or InvalidOperationException
+            or OutOfMemoryException)
+        {
+            Trace.WriteLine($"Clipboard {request}: read failed ({error.HResult:X8}) at {Stopwatch.GetTimestamp()}");
+            if (attempt < 4)
+                _ = Retry(request, sequence, attempt + 1);
+        }
+        finally
+        {
+            capturing = false;
+            if (notification != request)
+                QueueCapture(attempt: 0);
+        }
+    }
+
+    private async Task Retry(long request, uint sequence, int attempt)
+    {
+        await Task.Delay(20 << (attempt - 1));
+        if (!disposed && request == notification)
+            QueueCapture(sequence == WindowsNative.GetClipboardSequenceNumber() ? attempt : 0);
     }
 
     public void Dispose()
     {
-        if (disposed)
-            return;
         disposed = true;
-        WindowsNative.RemoveClipboardFormatListener(source.Handle);
-        source.RemoveHook(OnMessage);
         worker.BeginInvokeShutdown(DispatcherPriority.Send);
     }
 }

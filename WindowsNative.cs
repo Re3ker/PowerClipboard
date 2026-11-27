@@ -118,6 +118,15 @@ internal static class WindowsNative
     }
 
     internal delegate nint HookCallback(int code, nint message, nint data);
+    internal delegate void WinEventCallback(nint hook, uint eventId, nint window, int objectId,
+        int childId, uint thread, uint time);
+
+    [DllImport("user32.dll")]
+    internal static extern nint SetWinEventHook(uint first, uint last, nint module, WinEventCallback callback,
+        uint process, uint thread, uint flags);
+
+    [DllImport("user32.dll")]
+    internal static extern bool UnhookWinEvent(nint hook);
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
@@ -171,6 +180,9 @@ internal static class WindowsNative
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern bool RemoveClipboardFormatListener(nint window);
+
+    [DllImport("user32.dll")]
+    internal static extern uint GetClipboardSequenceNumber();
 
     [DllImport("user32.dll")]
     internal static extern bool GetCursorPos(out Point position);

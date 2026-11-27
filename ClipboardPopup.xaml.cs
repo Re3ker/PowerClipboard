@@ -20,20 +20,26 @@ public partial class ClipboardPopup : Window
     private double scrollTarget;
     private Row? pressedRow;
     private Point pressPosition;
-    private bool searchActivatedFromSource;
+    private PopupDismissal? dismissal;
     private bool closing;
     internal event Action<ClipEntry>? EntrySelected;
     internal nint SourceWindow { get; }
-    internal bool CanRestoreSourceFocus => IsActive && searchActivatedFromSource;
+    internal bool KeepOpen { get; }
+    private PasteTarget? searchTarget;
+    internal PasteTarget? SearchTarget => IsActive && WindowsNative.GetForegroundWindow() == new WindowInteropHelper(this).Handle
+        ? searchTarget : null;
 
     internal ClipboardPopup(History history, MenuPlacement placement, bool canSelect, string shortcut,
-        Action showSettings, nint sourceWindow)
+        Action showSettings, nint sourceWindow, bool keepOpen)
     {
         this.history = history;
         this.canSelect = canSelect;
         this.showSettings = showSettings;
         SourceWindow = sourceWindow;
+        KeepOpen = keepOpen;
         InitializeComponent();
+        if (KeepOpen)
+            DragHandle.Cursor = Cursors.SizeAll;
         ShortcutLabel.Text = shortcut;
         ShortcutLabel.ToolTip = $"{shortcut} erneut drücken, um die Suche zu fokussieren.";
         scrollAnimation.Tick += AnimateScroll;
@@ -47,16 +53,25 @@ public partial class ClipboardPopup : Window
         };
         Loaded += (_, _) =>
         {
+            if (!KeepOpen)
+                dismissal = new PopupDismissal(new WindowInteropHelper(this).Handle,
+                    SourceWindow != 0 ? SourceWindow : WindowsNative.GetForegroundWindow(), Dispatcher, Dismiss);
             placement.Place(this);
             PrepareHistoryScroll();
             Refresh();
         };
         Closing += (_, _) => closing = true;
-        Deactivated += (_, _) => searchActivatedFromSource = false;
+        Deactivated += (_, _) =>
+        {
+            searchTarget = null;
+            if (!KeepOpen && !closing)
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (!IsActive) Dismiss(); });
+        };
         history.Changed += Refresh;
         Closed += (_, _) =>
         {
             scrollAnimation.Stop();
+            dismissal?.Dispose();
             history.Changed -= Refresh;
         };
         PreviewKeyDown += OnKey;
@@ -68,10 +83,11 @@ public partial class ClipboardPopup : Window
             return;
         if (!IsActive)
         {
-            RecordSearchActivation();
+            var foreground = WindowsNative.GetForegroundWindow();
+            searchTarget = KeepOpen || foreground == SourceWindow ? PasteTarget.Capture(foreground) : null;
             if (!Activate())
             {
-                searchActivatedFromSource = false;
+                searchTarget = null;
                 return;
             }
         }
@@ -91,8 +107,22 @@ public partial class ClipboardPopup : Window
         return NoActivate;
     }
 
-    private void RecordSearchActivation() =>
-        searchActivatedFromSource = SourceWindow != 0 && WindowsNative.GetForegroundWindow() == SourceWindow;
+    private void Dismiss()
+    {
+        if (!closing)
+            Close();
+    }
+
+    private void BeginHeaderDrag(object sender, MouseButtonEventArgs e)
+    {
+        if (!KeepOpen || e.LeftButton != MouseButtonState.Pressed)
+            return;
+        e.Handled = true;
+        var previous = WindowsNative.GetForegroundWindow();
+        DragMove();
+        if (previous != 0 && previous != new WindowInteropHelper(this).Handle && IsActive)
+            WindowsNative.SetForegroundWindow(previous);
+    }
 
     private void PrepareHistoryScroll()
     {
@@ -241,7 +271,6 @@ public partial class ClipboardPopup : Window
 
     private void OpenSettings(object sender, RoutedEventArgs e)
     {
-        Close();
         showSettings();
     }
 

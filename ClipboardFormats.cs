@@ -46,6 +46,10 @@ internal static partial class ClipboardFormats
     private const ushort DibV5 = 17;
     private const ushort DropFiles = 15;
     private const string PowerClipboardMarker = "PowerClipboard.Replay";
+    private const string ExcludeFromMonitoring = "ExcludeClipboardContentFromMonitorProcessing";
+    private const string IncludeInHistory = "CanIncludeInClipboardHistory";
+    private const int ClipboardBusy = unchecked((int)0x800401D0);
+    private const int OleOutOfMemory = unchecked((int)0x8007000E);
     private static readonly byte[] ReplayId = Guid.NewGuid().ToByteArray();
     internal const int EntryByteLimit = 32 * 1024 * 1024;
     private const int MaxBitmapPixels = 16_777_216;
@@ -54,6 +58,14 @@ internal static partial class ClipboardFormats
     private static extern uint RegisterClipboardFormat(string name);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClipboardFormatName(uint format, StringBuilder name, int maxCount);
+    [DllImport("user32.dll")]
+    private static extern bool OpenClipboard(nint owner);
+    [DllImport("user32.dll")]
+    private static extern bool CloseClipboard();
+    [DllImport("user32.dll")]
+    private static extern bool IsClipboardFormatAvailable(uint format);
+    [DllImport("user32.dll")]
+    private static extern nint GetClipboardData(uint format);
     [DllImport("ole32.dll")]
     private static extern int OleGetClipboard(out ComDataObject? value);
     [DllImport("ole32.dll")]
@@ -107,6 +119,17 @@ internal static partial class ClipboardFormats
 
     internal static ClipEntry? Capture(Settings settings)
     {
+        try { return CaptureOle(settings); }
+        catch (OutOfMemoryException error) when (error.HResult == OleOutOfMemory)
+        {
+            // A clipboard provider can return E_OUTOFMEMORY while enumerating OLE formats.
+            System.Diagnostics.Trace.WriteLine("Clipboard OLE read returned E_OUTOFMEMORY; trying Unicode text.");
+            return settings.Text ? CaptureNativeText() : null;
+        }
+    }
+
+    private static ClipEntry? CaptureOle(Settings settings)
+    {
         Marshal.ThrowExceptionForHR(OleGetClipboard(out var clipboard));
         if (clipboard is null)
             return null;
@@ -115,8 +138,8 @@ internal static partial class ClipboardFormats
         {
             if (ReadNamed(clipboard, PowerClipboardMarker, 32) is { } marker && marker.AsSpan().SequenceEqual(ReplayId))
                 return null;
-            if (Present(clipboard, "ExcludeClipboardContentFromMonitorProcessing") ||
-                ReadNamed(clipboard, "CanIncludeInClipboardHistory", 16) is { Length: >= 4 } consent &&
+            if (Present(clipboard, ExcludeFromMonitoring) ||
+                ReadNamed(clipboard, IncludeInHistory, 16) is { Length: >= 4 } consent &&
                 BinaryPrimitives.ReadUInt32LittleEndian(consent) == 0)
                 return null;
 
@@ -130,10 +153,51 @@ internal static partial class ClipboardFormats
         }
     }
 
+    private static ClipEntry? CaptureNativeText()
+    {
+        var exclude = Register(ExcludeFromMonitoring);
+        var include = Register(IncludeInHistory);
+        var replay = Register(PowerClipboardMarker);
+        if (exclude == 0 || include == 0 || replay == 0)
+            return null;
+        if (!OpenClipboard(0))
+            throw new COMException("The clipboard is busy.", ClipboardBusy);
+
+        byte[]? bytes;
+        try
+        {
+            if (IsClipboardFormatAvailable(exclude) || !IsClipboardFormatAvailable(UnicodeText))
+                return null;
+            if (IsClipboardFormatAvailable(replay))
+            {
+                var marker = CopyGlobal(GetClipboardData(replay), 32);
+                if (marker is null || marker.AsSpan().SequenceEqual(ReplayId))
+                    return null;
+            }
+            if (IsClipboardFormatAvailable(include))
+            {
+                var consent = CopyGlobal(GetClipboardData(include), 16);
+                if (consent is not { Length: >= 4 } || BinaryPrimitives.ReadUInt32LittleEndian(consent) == 0)
+                    return null;
+            }
+            nint text = GetClipboardData(UnicodeText);
+            if (text == 0)
+                throw new COMException("Clipboard text is temporarily unavailable.", ClipboardBusy);
+            bytes = CopyGlobal(text, EntryByteLimit);
+        }
+        finally { CloseClipboard(); }
+
+        return bytes is null ? null : CreateEntry(DateTimeOffset.Now,
+            [new ClipFormat(UnicodeText, null, -1, ClipKind.Text, TrimUnicodeText(bytes))]);
+    }
+
     private static bool Present(ComDataObject clipboard, string name)
     {
         var request = Request(Register(name), -1, TYMED.TYMED_HGLOBAL);
-        return clipboard.QueryGetData(ref request) == 0;
+        int query = clipboard.QueryGetData(ref request);
+        if (IsTemporaryClipboardError(query))
+            Marshal.ThrowExceptionForHR(query);
+        return query == 0;
     }
 
     private static byte[]? ReadNamed(ComDataObject clipboard, string name, int limit) =>
@@ -223,18 +287,22 @@ internal static partial class ClipboardFormats
                 return;
 
             if (id == UnicodeText)
-            {
-                int end = 0;
-                while (end + 1 < bytes.Length && (bytes[end] != 0 || bytes[end + 1] != 0))
-                    end += 2;
-                bytes = bytes[..Math.Min(end + 2, bytes.Length)];
-            }
+                bytes = TrimUnicodeText(bytes);
             var format = new ClipFormat(id, name, index, kind, bytes);
             captured.Add(format);
             remaining -= bytes.Length;
             if (IsFileGroup(name))
                 virtualFiles = Math.Max(virtualFiles, ReadFileGroup(format).Count);
         }
+    }
+
+    private static byte[] TrimUnicodeText(byte[] bytes)
+    {
+        int end = 0;
+        while (end + 1 < bytes.Length && (bytes[end] != 0 || bytes[end + 1] != 0))
+            end += 2;
+        int length = Math.Min(end + 2, bytes.Length);
+        return length == bytes.Length ? bytes : bytes[..length];
     }
 
     internal static ClipEntry? CreateEntry(DateTimeOffset time, ClipFormat[] formats, IReadOnlyList<string>? paths = null)
@@ -524,7 +592,10 @@ internal static partial class ClipboardFormats
 
     private static byte[]? Read(ComDataObject clipboard, FORMATETC format, int maxBytes)
     {
-        if (clipboard.QueryGetData(ref format) != 0)
+        int query = clipboard.QueryGetData(ref format);
+        if (IsTemporaryClipboardError(query))
+            Marshal.ThrowExceptionForHR(query);
+        if (query != 0)
             return null;
         try
         {
@@ -540,8 +611,11 @@ internal static partial class ClipboardFormats
             }
             finally { ReleaseStgMedium(ref medium); }
         }
-        catch (COMException) { return null; }
+        catch (COMException error) when (!IsTemporaryClipboardError(error.HResult)) { return null; }
     }
+
+    private static bool IsTemporaryClipboardError(int hresult) =>
+        (uint)hresult is 0x800401D0 or 0x80010001 or 0x8001010A; // Clipboard busy, call rejected, retry later.
 
     private static byte[]? CopyGlobal(nint handle, int maxBytes)
     {

@@ -132,6 +132,8 @@
                                     <ComboBoxItem Content="Unten rechts auf dem Bildschirm"/>
                                     <ComboBoxItem Content="An der Mausposition"/>
                                 </ComboBox>
+                                <CheckBox x:Name="KeepHistoryOpen" Content="Verlauf offen halten" Margin="0,9,0,0"
+                                          Style="{StaticResource Toggle}"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">

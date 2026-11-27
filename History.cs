@@ -13,7 +13,7 @@ internal sealed class History
     private readonly DispatcherTimer saveTimer;
     private readonly object disk = new();
     private long bytes;
-    private string? lastFingerprint;
+    private string? newestFingerprint;
     private Task write = Task.CompletedTask;
     private bool dirty;
     private Settings settings;
@@ -50,7 +50,7 @@ internal sealed class History
         }
         bytes = entries.Sum(entry => entry.Size);
         Trim();
-        lastFingerprint = entries.FirstOrDefault()?.Fingerprint();
+        newestFingerprint = entries.FirstOrDefault()?.Fingerprint();
     }
 
     internal void Add(ClipEntry entry)
@@ -59,9 +59,9 @@ internal sealed class History
         if (filtered is null)
             return;
         string fingerprint = filtered.Fingerprint();
-        if (fingerprint == lastFingerprint)
+        if (fingerprint == newestFingerprint)
             return;
-        lastFingerprint = fingerprint;
+        newestFingerprint = fingerprint;
         entries.Insert(0, filtered);
         bytes += filtered.Size;
         Trim();
@@ -86,11 +86,9 @@ internal sealed class History
         }
         bytes = entries.Sum(entry => entry.Size);
         Trim();
-        lastFingerprint = entries.FirstOrDefault() is { } first ? Filter(first)?.Fingerprint() : null;
+        newestFingerprint = entries.Select(Filter).FirstOrDefault(entry => entry is not null)?.Fingerprint();
         MarkChanged();
     }
-
-    internal void MarkReplayed(ClipEntry entry) => lastFingerprint = entry.Fingerprint();
 
     internal IReadOnlyList<ClipEntry> VisibleEntries()
     {

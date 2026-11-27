@@ -26,11 +26,13 @@
                         <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" Padding="8,5" MinHeight="30"
                                 AutomationProperties.Name="Schließen" ToolTip="Schließen" Click="CloseMenu"/>
                     </StackPanel>
-                    <Image DockPanel.Dock="Left" Width="35" Height="35" Margin="0,0,10,0" Source="{StaticResource BrandIcon}"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Zwischenablage" FontSize="18" FontWeight="SemiBold"/>
-                        <TextBlock Text="PowerClipboard" Foreground="{StaticResource Muted}" FontSize="11"/>
-                    </StackPanel>
+                    <DockPanel x:Name="DragHandle" Background="Transparent" PreviewMouseLeftButtonDown="BeginHeaderDrag">
+                        <Image DockPanel.Dock="Left" Width="35" Height="35" Margin="0,0,10,0" Source="{StaticResource BrandIcon}"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Zwischenablage" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock Text="PowerClipboard" Foreground="{StaticResource Muted}" FontSize="11"/>
+                        </StackPanel>
+                    </DockPanel>
                 </DockPanel>
             </Border>
             <Border x:Name="SearchBox" Grid.Row="1" Background="{StaticResource ControlSurface}"

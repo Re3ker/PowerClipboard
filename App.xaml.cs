@@ -51,7 +51,7 @@ public partial class App : Application
         shortcuts = new ShortcutService(messages, (window, key) => _ = OpenHistory(window, key));
         if (!shortcuts.TryApply(Options.Hotkey, Options.Hotkey == Shortcut.WinV || Options.OverrideHotkey, out int error))
             StartupIssue = $"Das gespeicherte Tastenkürzel ist gerade nicht verfügbar (Windows-Fehler {error}).";
-        try { clipboard = new ClipboardListener(messages, () => Options, history.Add); }
+        try { clipboard = new ClipboardListener(Dispatcher, () => Options, history.Add); }
         catch (Win32Exception failure) { StartupIssue = $"Die Zwischenablage kann nicht überwacht werden (Windows-Fehler {failure.NativeErrorCode})."; }
         CreateTray();
         SystemEvents.SessionEnding += OnSessionEnding;
@@ -87,7 +87,8 @@ public partial class App : Application
     private void ShowSettings()
     {
         if (closing) return;
-        popup?.Close();
+        if (popup is { KeepOpen: false } transient)
+            transient.Close();
         if (settingsWindow is null)
         {
             var window = new MainWindow(this);
@@ -108,7 +109,7 @@ public partial class App : Application
         {
             if (triggerKey == 0)
                 return;
-            if (existing.SourceWindow == foreground || new WindowInteropHelper(existing).Handle == foreground)
+            if (existing.KeepOpen || existing.SourceWindow == foreground || new WindowInteropHelper(existing).Handle == foreground)
             {
                 existing.FocusSearch();
                 return;
@@ -128,7 +129,7 @@ public partial class App : Application
                 return;
             var placement = MenuPlacement.Capture(Options.Position, foreground, caret ?? field?.Caret);
             var menu = new ClipboardPopup(history!, placement, Options.CopyOnSelect || Options.PasteOnSelect,
-                Options.Hotkey.Label, ShowSettings, foreground);
+                Options.Hotkey.Label, ShowSettings, foreground, Options.KeepHistoryOpen);
             bool sourceHasTextFocus = target?.HasTextFocus(field) == true;
             popup = menu;
             menu.Closed += (_, _) => popup = null;
@@ -146,21 +147,36 @@ public partial class App : Application
         applyingPaste = true;
         try
         {
+            if (menu.KeepOpen && Options.PasteOnSelect)
+            {
+                var previous = menu.SearchTarget;
+                target = previous ?? PasteTarget.Capture(WindowsNative.GetForegroundWindow());
+                if (previous is not null)
+                {
+                    WindowsNative.SetForegroundWindow(previous.Window);
+                    await Task.Yield();
+                }
+                field = target is null ? null : await target.FindField();
+                if (closing || popup != menu)
+                    return;
+                sourceHasTextFocus = target?.HasTextFocus(field) == true;
+                triggerKey = Options.Hotkey.Key;
+            }
+
             ClipFormat[]? imageFile = null;
             if (entry.Kind == ClipKind.Image && !sourceHasTextFocus && Options.PasteOnSelect && target is not null &&
-                (target.HasFocus() || menu.CanRestoreSourceFocus) && !target.HasTextFocus(field))
+                (target.HasFocus() || menu.SearchTarget?.Window == target.Window) && !target.HasTextFocus(field))
             {
                 imageFile = await Task.Run(() => ClipboardFormats.ImageFile(entry));
                 if (closing || popup != menu)
                     return;
-                if (!Options.PasteOnSelect || !(target.HasFocus() || menu.CanRestoreSourceFocus))
+                if (!Options.PasteOnSelect || !(target.HasFocus() || menu.SearchTarget?.Window == target.Window))
                     imageFile = null;
             }
 
             try
             {
                 ClipboardFormats.Replay(entry, imageFile);
-                history!.MarkReplayed(entry);
             }
             catch (ExternalException)
             {
@@ -170,14 +186,16 @@ public partial class App : Application
 
             if (!Options.PasteOnSelect || target is null)
             {
-                menu.Close();
+                if (!menu.KeepOpen)
+                    menu.Close();
                 return;
             }
 
             // The popup only takes focus when the user explicitly opens the search.
-            if (menu.CanRestoreSourceFocus)
+            if (menu.SearchTarget?.Window == target.Window)
                 WindowsNative.SetForegroundWindow(target.Window);
-            menu.Close();
+            if (!menu.KeepOpen)
+                menu.Close();
 
             await Task.Yield();
             for (int attempt = 0; attempt < 24 && !closing; attempt++)
@@ -217,6 +235,8 @@ public partial class App : Application
                 Settings.SetAutoStart(autoStart);
             value.Save();
             history!.Apply(value);
+            if (value.KeepHistoryOpen != Options.KeepHistoryOpen)
+                popup?.Close();
             Options = value;
             return null;
         }

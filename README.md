@@ -26,6 +26,8 @@ Beim Direkteinfügen eines Bildes bietet PowerClipboard ohne erkannten Textfokus
 
 Die Standardposition **An der Texteingabemarke** richtet den Verlauf am Cursor aus, sofern die Ziel-App dessen Position an Windows meldet. Sonst öffnet sich das Menü unten rechts. Beim Öffnen bleibt der Fokus im Editor. Klicke auf die Suche oder drücke das Öffnungskürzel erneut, um im Verlauf per Tastatur zu suchen.
 
+Ein Klick außerhalb oder ein Wechsel des Vordergrundfensters schließt den Verlauf. Mit **Verlauf offen halten** kannst du ihn an der Kopfzeile verschieben und auch nach dem Einfügen weiterverwenden. Beim Kopieren wird nur mit dem obersten Verlaufseintrag verglichen. Derselbe Inhalt kann nach einem anderen Eintrag erneut im Verlauf erscheinen.
+
 Mit **Lokal speichern** schreibt PowerClipboard den Verlauf unverschlüsselt in das Windows-Benutzerprofil. Die Einstellung ist standardmäßig aus. PowerClipboard hat keine eigene Cloud-Synchronisierung.
 
 ## Installer bauen
