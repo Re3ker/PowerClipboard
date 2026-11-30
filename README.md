@@ -1,12 +1,34 @@
 # PowerClipboard
 
-PowerClipboard ist ein lokaler Zwischenablageverlauf für Windows 11. Die App startet im Infobereich. Mit `Win+V` öffnest du den Verlauf. Die Einstellungen findest du per Doppelklick auf das Tray-Icon oder über dessen Kontextmenü.
+PowerClipboard erweitert den Zwischenablageverlauf von Windows 11. Mit **Win+V** öffnest du deinen durchsuchbaren Verlauf und kannst frühere Einträge wieder kopieren oder direkt einfügen. Die App läuft im Infobereich und speichert standardmäßig bis zu 100 Einträge für die laufende Sitzung.
 
-## Installation
+## Download
 
-Der x64-Installer installiert PowerClipboard für das aktuelle Windows-Konto und bringt die .NET-Desktop-Laufzeit mit. Die Option **Mit Windows starten** findest du in den Einstellungen. Beende PowerClipboard über das Tray, bevor du eine laufende Installation aktualisierst oder entfernst.
+Beide Pakete sind für **Windows 11 x64** und enthalten die .NET-Desktop-Laufzeit. [Aktuellen Release herunterladen](https://github.com/Re3ker/PowerClipboard/releases/latest)
 
-Beim Deinstallieren bleiben die Einstellungen und ein optional gespeicherter Verlauf in `%LOCALAPPDATA%\PowerClipboard` erhalten. Deaktiviere **Lokal speichern** und speichere die Einstellung, wenn du den gespeicherten Verlauf vor der Deinstallation löschen möchtest.
+- **MSI-Setup** für die Installation im aktuellen Windows-Konto und spätere Updates direkt aus der App.
+- **Portables ZIP** zum Entpacken. Starte anschließend `PowerClipboard.exe`.
+
+Windows kann beim Öffnen der heruntergeladenen Datei eine Warnung anzeigen oder den Start blockieren.
+
+## Bedienung
+
+- **Verlauf öffnen.** Drücke **Win+V**. Tastenkürzel und Menüposition sind einstellbar.
+- **Suchen und löschen.** Das Suchsymbol öffnet die Suche nach Text und Dateinamen. Über die Eintragssymbole markierst du einzelne Einträge, über die Checkbox alle Einträge oder alle Suchtreffer. Der Papierkorb löscht die markierten Einträge.
+- **Frühere Inhalte verwenden.** Klicke auf einen Eintrag, um ihn je nach Einstellung zu kopieren oder direkt einzufügen. Nach dem Direkteinfügen bleibt der Inhalt in der Zwischenablage. Falls Windows das Direkteinfügen verhindert, kannst du ihn im ursprünglichen Fenster manuell einfügen.
+- **Einstellungen öffnen.** Doppelklicke auf das PowerClipboard-Symbol im Infobereich oder wähle im Kontextmenü **Einstellungen**. Dort findest du auch **Mit Windows starten**.
+
+Die Standardposition **An der Texteingabemarke** richtet den Verlauf am Textcursor aus, sofern die Ziel-App dessen Position an Windows meldet. Sonst öffnet sich das Menü unten rechts. Beim Öffnen bleibt der Fokus im Editor. Klicke auf das Suchsymbol oder drücke das Öffnungskürzel erneut, um im Verlauf per Tastatur zu suchen.
+
+Ein Klick außerhalb oder ein Wechsel des Vordergrundfensters schließt den Verlauf. Mit **Verlauf offen halten** kannst du ihn an der oberen Leiste verschieben und auch nach dem Einfügen weiterverwenden. Bei benutzerdefinierten Kürzeln meldet PowerClipboard erkannte Konflikte. Kürzel, die eine andere App intern verarbeitet, lassen sich über die globale Registrierung nur teilweise erkennen.
+
+## Verlauf beim Neustart behalten
+
+Die Anzahl der Einträge ist zwischen 1 und 5.000 einstellbar. Beim Kopieren wird nur mit dem obersten Eintrag verglichen. Derselbe Inhalt kann nach einem anderen Eintrag erneut im Verlauf erscheinen.
+
+Aktiviere **Lokal speichern** und klicke auf **Speichern**, um auch den bereits vorhandenen Sitzungsverlauf zu sichern. Er bleibt bei Neustarts und Updates im selben Windows-Benutzerkonto erhalten. Die Einstellung ist standardmäßig aus und der Sitzungsverlauf endet dann mit dem Beenden der App.
+
+Der gespeicherte Verlauf liegt unverschlüsselt unter `%LOCALAPPDATA%\PowerClipboard`. PowerClipboard hat keine eigene Cloud-Synchronisierung. Bei der Deinstallation bleiben Einstellungen und lokal gespeicherter Verlauf erhalten. Deaktiviere **Lokal speichern** und klicke auf **Speichern**, wenn du den gespeicherten Verlauf davor löschen möchtest.
 
 ## Zwischenablageformate
 
@@ -20,23 +42,17 @@ Beim Deinstallieren bleiben die Einstellungen und ein optional gespeicherter Ver
 
 PowerClipboard erfasst bis zu 32 MiB an Formatdaten pro Eintrag und hält insgesamt bis zu 256 MiB. Fehlt eine aktivierte, wiederherstellbare Darstellung, entfällt der Eintrag. Kopien, die mit einem von Windows dokumentierten Ausschluss für die Überwachung oder den Verlauf gekennzeichnet sind, werden übersprungen. [Windows-Zwischenablageformate](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats) · [Shell-Zwischenablageformate](https://learn.microsoft.com/en-us/windows/win32/shell/clipboard)
 
-Die Suche erfasst Text und Dateinamen. Nach dem Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage. Wenn Windows das Einfügen ins ursprüngliche Fenster verhindert, kannst du den Inhalt dort manuell einfügen. Bei benutzerdefinierten Kürzeln meldet die App erkannte Konflikte. Kürzel, die eine andere App intern verarbeitet, lassen sich über die globale Registrierung nur teilweise erkennen.
-
 Beim Direkteinfügen eines Bildes bietet PowerClipboard ohne erkannten Textfokus zusätzlich eine Bilddatei an. Explorer und Desktop können dadurch eine Datei anlegen. Liegt ein erkennbares Dateiformat wie JPEG, GIF oder WebP im Verlauf vor, übernimmt PowerClipboard die Bilddaten dieses Formats. Bei reinen Pixeldaten erzeugt es eine PNG-Datei. Kopierte Dateien bleiben Dateieinträge.
-
-Die Standardposition **An der Texteingabemarke** richtet den Verlauf am Cursor aus, sofern die Ziel-App dessen Position an Windows meldet. Sonst öffnet sich das Menü unten rechts. Beim Öffnen bleibt der Fokus im Editor. Klicke auf die Suche oder drücke das Öffnungskürzel erneut, um im Verlauf per Tastatur zu suchen.
-
-Ein Klick außerhalb oder ein Wechsel des Vordergrundfensters schließt den Verlauf. Mit **Verlauf offen halten** kannst du ihn an der Kopfzeile verschieben und auch nach dem Einfügen weiterverwenden. Beim Kopieren wird nur mit dem obersten Verlaufseintrag verglichen. Derselbe Inhalt kann nach einem anderen Eintrag erneut im Verlauf erscheinen.
-
-Mit **Lokal speichern** schreibt PowerClipboard den Verlauf unverschlüsselt in das Windows-Benutzerprofil. Die Einstellung ist standardmäßig aus. PowerClipboard hat keine eigene Cloud-Synchronisierung.
 
 ## Updates
 
-PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort auslösen. Installierte Ausgaben mit eingebautem öffentlichem Update-Schlüssel bieten ein direktes MSI-Upgrade an, wenn der Release eine passende `.msi.sig` enthält. Vor dem Start des Setups prüfen die App und der Update-Helfer die Signatur und den SHA-256-Hash des MSI. Die portable Ausgabe öffnet den Download des neuen ZIPs.
+**Von v0.1.6 auf v0.1.7.** Aktiviere in v0.1.6 bei Bedarf **Lokal speichern**, klicke auf **Speichern** und schließe die App über **Beenden** im Tray-Menü. Lade v0.1.7 anschließend einmal manuell herunter und starte sie im selben Windows-Benutzerkonto. [Release v0.1.7](https://github.com/Re3ker/PowerClipboard/releases/tag/v0.1.7)
+
+**Ab v0.1.7.** PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort starten. Die MSI-Ausgabe kann ein verfügbares Update nach deiner Bestätigung installieren und PowerClipboard neu starten. Vor der Installation prüfen die App und der Update-Helfer die separate Update-Signatur und die SHA-256-Prüfsumme des MSI. Die portable Ausgabe öffnet den Download des neuen ZIPs.
 
 ## Setup und portables ZIP bauen
 
-Mit dem .NET 10 SDK, PowerShell 7 und WiX 6 unter Windows ausführen:
+Der Build benötigt das .NET 10 SDK, PowerShell 7 und WiX 6 unter Windows.
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
@@ -47,6 +63,6 @@ Für eine vorhandene WiX-Installation kannst du `-WixPath` angeben. Mit `-Runtim
 
 Für direkte Updates genügt ein kostenloser, eigener Update-Schlüssel. Lege ihn einmal mit `.\installer\New-UpdateSigningKey.ps1` an. Windows speichert den privaten Schlüssel für das aktuelle Benutzerkonto. Für einen lokalen Build mit Update-Signatur übergib `-UpdateSigningKeyName 'PowerClipboard Release Updates'`. Verwende für Folgereleases denselben Schlüssel. Bei Verlust des Windows-Profils oder einem Schlüsselwechsel benötigen bestehende Nutzer einmal ein manuelles Setup.
 
-`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag mit diesem Schlüssel und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Über `-NotesPath` gibst du die Release-Notizen an. Windows bewertet das Setup weiterhin nach seinen eigenen Richtlinien. Microsoft Defender SmartScreen kann beim Öffnen warnen und Smart App Control kann es blockieren. Authenticode-Signierung bleibt über `-SigningCertificateThumbprint` und bei Bedarf `-SignToolPath` verfügbar.
+`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag mit diesem Schlüssel und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Über `-NotesPath` gibst du die Release-Notizen an. Authenticode-Signierung bleibt über `-SigningCertificateThumbprint` und bei Bedarf `-SignToolPath` verfügbar.
 
 [Abnahme auf Windows 11](installer/ABNAHME.md)
