@@ -123,9 +123,9 @@ internal sealed class UpdateService
     {
         if (!IsInstalled || !UpdateTrust.HasPublisher || !release.HasSignature ||
             release.MsiHash is null || release.Version <= CurrentVersion)
-            throw new InvalidOperationException("Dieses Setup kann nicht direkt installiert werden.");
+            throw new InvalidOperationException(Localizer.Get("DirectInstallUnavailable"));
         if (Interlocked.Exchange(ref installing, 1) != 0)
-            throw new InvalidOperationException("Ein Update wird bereits vorbereitet.");
+            throw new InvalidOperationException(Localizer.Get("UpdateInProgress"));
 
         string directory = Path.Combine(Downloads, Guid.NewGuid().ToString("N"));
         string msi = Path.Combine(directory, "update.msi");
@@ -141,7 +141,7 @@ internal sealed class UpdateService
                 .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength is { } bytes && bytes != release.MsiSize)
-                throw new InvalidDataException("Die Dateigröße stimmt nicht mit dem Release überein.");
+                throw new InvalidDataException(Localizer.Get("WrongPackageSize"));
             await using (var input = await response.Content.ReadAsStreamAsync(download).ConfigureAwait(false))
             await using (var file = new FileStream(msi, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, useAsync: true))
             {
@@ -150,11 +150,11 @@ internal sealed class UpdateService
                 while ((count = await input.ReadAsync(buffer, download).ConfigureAwait(false)) != 0)
                 {
                     if (file.Length + count > release.MsiSize)
-                        throw new InvalidDataException("Das Setup ist größer als im Release angegeben.");
+                        throw new InvalidDataException(Localizer.Get("PackageTooLarge"));
                     await file.WriteAsync(buffer.AsMemory(0, count), download).ConfigureAwait(false);
                 }
                 if (file.Length != release.MsiSize)
-                    throw new InvalidDataException("Das Setup wurde unvollständig heruntergeladen.");
+                    throw new InvalidDataException(Localizer.Get("IncompletePackage"));
             }
             await UpdateTrust.CheckPackage(msi, release.Version, release.MsiHash, signature, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
@@ -165,7 +165,8 @@ internal sealed class UpdateService
             command.ArgumentList.Add(release.Version.ToString());
             command.ArgumentList.Add(release.MsiHash);
             command.ArgumentList.Add(Convert.ToBase64String(signature));
-            using var process = Process.Start(command) ?? throw new InvalidOperationException("Der Update-Helfer konnte nicht starten.");
+            command.ArgumentList.Add(Localizer.Current.Code);
+            using var process = Process.Start(command) ?? throw new InvalidOperationException(Localizer.Get("HelperStartFailed"));
         }
         catch
         {
@@ -189,7 +190,7 @@ internal sealed class UpdateService
         var payload = new byte[UpdateTrust.SignatureSize + 1];
         if (await stream.ReadAtLeastAsync(payload, payload.Length, false, token)
             .ConfigureAwait(false) != UpdateTrust.SignatureSize)
-            throw new InvalidDataException("Die Update-Signatur hat eine ungültige Länge.");
+            throw new InvalidDataException(Localizer.Get("SignatureSizeInvalid"));
         return payload[..UpdateTrust.SignatureSize];
     }
 

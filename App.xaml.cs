@@ -27,7 +27,8 @@ public partial class App : Application
     internal UpdateService Updates { get; } = new();
     internal CancellationToken UpdateCancellation => updateLifetime.Token;
     internal Settings Options { get; private set; } = new();
-    internal string? StartupIssue { get; private set; }
+    private (string Key, int Error)? startupIssue;
+    internal string? StartupIssue => startupIssue is { } issue ? Localizer.Format(issue.Key, issue.Error) : null;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +47,7 @@ public partial class App : Application
         }
 
         Options = Settings.Load();
+        Localizer.Current.Set(Options.Language);
         history = new History(Options);
         messages = new HwndSource(new HwndSourceParameters("PowerClipboard Messages")
         {
@@ -53,9 +55,9 @@ public partial class App : Application
         });
         shortcuts = new ShortcutService(messages, (window, key) => _ = OpenHistory(window, key));
         if (!shortcuts.TryApply(Options.Hotkey, Options.Hotkey == Shortcut.WinV || Options.OverrideHotkey, out int error))
-            StartupIssue = $"Das gespeicherte Tastenkürzel ist gerade nicht verfügbar (Windows-Fehler {error}).";
+            startupIssue = ("StoredShortcutUnavailable", error);
         try { clipboard = new ClipboardListener(Dispatcher, () => Options, history.Add); }
-        catch (Win32Exception failure) { StartupIssue = $"Die Zwischenablage kann nicht überwacht werden (Windows-Fehler {failure.NativeErrorCode})."; }
+        catch (Win32Exception failure) { startupIssue = ("ClipboardUnavailable", failure.NativeErrorCode); }
         CreateTray();
         SystemEvents.SessionEnding += OnSessionEnding;
         _ = RunUpdateChecks();
@@ -77,7 +79,8 @@ public partial class App : Application
                     {
                         settingsWindow?.ShowUpdate(update, checkedNow: false);
                         if (update is not null)
-                            tray?.ShowBalloonTip(5000, "PowerClipboard", $"Version {update.Version} ist verfügbar.", Forms.ToolTipIcon.Info);
+                            tray?.ShowBalloonTip(5000, "PowerClipboard",
+                                Localizer.Format("UpdateAvailable", update.Version), Forms.ToolTipIcon.Info);
                     }
                 }
                 catch (Exception error) when (UpdateService.IsCheckError(error)) { }
@@ -93,10 +96,10 @@ public partial class App : Application
         using var icon = new System.Drawing.Icon(stream);
         trayIcon = (System.Drawing.Icon)icon.Clone();
         trayMenu = new TrayContextMenu();
-        trayMenu.Items.Add("Verlauf öffnen", null, (_, _) => Dispatcher.BeginInvoke(() => _ = OpenHistory(0, 0)));
-        trayMenu.Items.Add("Einstellungen", null, (_, _) => Dispatcher.BeginInvoke(ShowSettings));
+        AddAction("OpenHistory", () => _ = OpenHistory(0, 0));
+        AddAction("Settings", ShowSettings);
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
-        trayMenu.Items.Add("Beenden", null, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()));
+        AddAction("Exit", () => Shutdown());
         tray = new Forms.NotifyIcon { Text = "PowerClipboard", Icon = trayIcon, ContextMenuStrip = trayMenu, Visible = true };
         tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(ShowSettings);
         tray.MouseDoubleClick += (_, args) =>
@@ -104,6 +107,9 @@ public partial class App : Application
             if (args.Button == Forms.MouseButtons.Left)
                 Dispatcher.BeginInvoke(ShowSettings);
         };
+
+        void AddAction(string key, Action action) =>
+            trayMenu.Items.Add(Localizer.Get(key), null, (_, _) => Dispatcher.BeginInvoke(action)).Tag = key;
     }
 
     private void ShowSettings()
@@ -202,7 +208,7 @@ public partial class App : Application
             }
             catch (ExternalException)
             {
-                menu.ShowError("Die Zwischenablage ist belegt. Versuche es erneut.");
+                menu.ShowError(Localizer.Get("ClipboardBusy"));
                 return;
             }
 
@@ -257,9 +263,20 @@ public partial class App : Application
                 Settings.SetAutoStart(autoStart);
             value.Save();
             history!.Apply(value);
-            if (value.KeepHistoryOpen != Options.KeepHistoryOpen)
+            bool changedLanguage = value.Language != Options.Language;
+            if (changedLanguage || value.KeepHistoryOpen != Options.KeepHistoryOpen)
                 popup?.Close();
             Options = value;
+            if (changedLanguage)
+            {
+                Localizer.Current.Set(value.Language);
+                if (trayMenu is { } menu)
+                {
+                    foreach (Forms.ToolStripItem item in menu.Items)
+                        if (item.Tag is string key)
+                            item.Text = Localizer.Get(key);
+                }
+            }
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
@@ -270,15 +287,17 @@ public partial class App : Application
                 Options.Save();
             }
             catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
-            return "Die Einstellungen konnten nicht vollständig gespeichert werden.";
+            return Localizer.Get("SaveOptionsFailed");
         }
     }
 
-    internal bool SetShortcut(Shortcut value, bool intercept, out string? issue)
+    internal bool SetShortcut(Shortcut value, bool intercept, out string? issue, out bool inUse)
     {
+        inUse = false;
         if (!shortcuts!.TryApply(value, intercept, out int error))
         {
-            issue = error == WindowsNative.HotkeyAlreadyRegistered ? "belegt" : $"Windows-Fehler {error}";
+            inUse = error == WindowsNative.HotkeyAlreadyRegistered;
+            issue = Localizer.Format("WindowsError", error);
             return false;
         }
         var changed = Options with { Hotkey = value, OverrideHotkey = intercept && value != Shortcut.WinV };
@@ -286,11 +305,11 @@ public partial class App : Application
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             shortcuts.TryApply(Options.Hotkey, Options.Hotkey == Shortcut.WinV || Options.OverrideHotkey, out _);
-            issue = "Speichern fehlgeschlagen";
+            issue = Localizer.Get("SaveFailed");
             return false;
         }
         Options = changed;
-        StartupIssue = null;
+        startupIssue = null;
         issue = null;
         return true;
     }

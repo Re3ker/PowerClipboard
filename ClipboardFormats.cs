@@ -19,8 +19,16 @@ internal sealed record ClipFormat(ushort Id, string? Name, int Index, ClipKind K
     internal ushort NativeId => Name is null ? Id : ClipboardFormats.Register(Name);
 }
 
-internal sealed record ClipEntry(DateTimeOffset Time, string Text, string Title, ClipKind Kind, ClipFormat[] Formats)
+internal sealed record ClipEntry(DateTimeOffset Time, string Text, ClipKind Kind, ClipFormat[] Formats, int FileCount)
 {
+    public string Title => Kind switch
+    {
+        ClipKind.Image => Localizer.Get("Image"),
+        ClipKind.Files => FileCount == 1 ? Localizer.Get("File") : Localizer.Format("FileCount", FileCount),
+        ClipKind.RichText => Localizer.Get("RichText"),
+        ClipKind.Text => Localizer.Get("Text"),
+        _ => Formats[0].Name ?? Localizer.Get("ClipboardContent")
+    };
     internal long Size => Formats.Sum(format => (long)format.Data.Length);
     internal string Fingerprint()
     {
@@ -337,15 +345,7 @@ internal static partial class ClipboardFormats
             text = string.Join("\n", new[] { text, string.Join("\n", names) }.Where(part => part.Length > 0));
         }
 
-        var title = kind switch
-        {
-            ClipKind.Image => "Bild",
-            ClipKind.Files => paths.Count == 1 ? "Datei" : $"{paths.Count} Dateien",
-            ClipKind.RichText => "Formatierter Text",
-            ClipKind.Text => "Text",
-            _ => formats[0].Name ?? "Zwischenablageinhalt"
-        };
-        return new ClipEntry(time, text, title, kind, formats);
+        return new ClipEntry(time, text, kind, formats, paths.Count);
     }
 
     internal static BitmapSource? Thumbnail(ClipEntry entry) => DecodeImage(entry, 360);

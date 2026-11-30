@@ -22,7 +22,7 @@ internal static class UpdateTrust
     {
         if (!HasPublisher || !IsSha256(expectedHash) || signature.Length != SignatureSize ||
             version.Build < 0 || version.Revision >= 0)
-            throw new InvalidDataException("Für dieses Update fehlt ein gültiger Signaturnachweis.");
+            throw new InvalidDataException(Localizer.Get("SignatureMissing"));
 
         using var publisher = ECDsa.Create();
         var key = Convert.FromBase64String(PublicKey!);
@@ -30,11 +30,11 @@ internal static class UpdateTrust
         var statement = Encoding.ASCII.GetBytes(
             $"PowerClipboard-Update/v1\nPowerClipboard-{version}-Setup-x64.msi\n{expectedHash.ToLowerInvariant()}\n");
         if (bytesRead != key.Length || !publisher.VerifyData(statement, signature, HashAlgorithmName.SHA256))
-            throw new InvalidDataException("Die Signatur des Updates konnte nicht bestätigt werden.");
+            throw new InvalidDataException(Localizer.Get("SignatureInvalid"));
 
         await using var stream = File.OpenRead(file);
         var actualHash = await SHA256.HashDataAsync(stream, token).ConfigureAwait(false);
         if (!CryptographicOperations.FixedTimeEquals(actualHash, Convert.FromHexString(expectedHash)))
-            throw new InvalidDataException("Die Prüfsumme des Updates stimmt nicht.");
+            throw new InvalidDataException(Localizer.Get("PackageHashInvalid"));
     }
 }

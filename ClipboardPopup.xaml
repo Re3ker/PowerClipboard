@@ -1,7 +1,8 @@
 <Window x:Class="PowerClipboard.ClipboardPopup"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PowerClipboard · Verlauf" Width="396" Height="477" ResizeMode="NoResize"
+        xmlns:local="clr-namespace:PowerClipboard"
+        Title="{local:L10n HistoryTitle}" Width="396" Height="477" ResizeMode="NoResize"
         WindowStyle="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True" Icon="Assets/PowerClipboard.ico"
         Background="{StaticResource Paper}" Foreground="{StaticResource Ink}"
         FontSize="13" FontFamily="Segoe UI">
@@ -79,8 +80,8 @@
             <Setter Property="Margin" Value="0,2,10,0"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="AutomationProperties.Name" Value="Eintrag zum Löschen markieren"/>
-            <Setter Property="ToolTip" Value="Eintrag zum Löschen markieren"/>
+            <Setter Property="AutomationProperties.Name" Value="{local:L10n MarkEntry}"/>
+            <Setter Property="ToolTip" Value="{local:L10n MarkEntry}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
@@ -141,8 +142,8 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                    <Setter Property="AutomationProperties.Name" Value="Markierung des Eintrags aufheben"/>
-                    <Setter Property="ToolTip" Value="Markierung aufheben"/>
+                    <Setter Property="AutomationProperties.Name" Value="{local:L10n UnmarkEntry}"/>
+                    <Setter Property="ToolTip" Value="{local:L10n Unmark}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -164,11 +165,11 @@
                         PreviewMouseLeftButtonDown="BeginHeaderDrag"/>
                 <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="MarkAll" Style="{StaticResource ToolbarCheckBox}" Margin="3,0,7,0"
-                              AutomationProperties.Name="Alle Einträge markieren" ToolTip="Alle Einträge markieren"
+                              AutomationProperties.Name="{local:L10n MarkAll}" ToolTip="{local:L10n MarkAll}"
                               IsEnabled="False" Click="ToggleAllMarks"/>
                     <Button x:Name="ClearMarked" Style="{StaticResource ToolbarButton}" Content="&#xE74D;"
-                            IsEnabled="False" Click="DeleteMarked" AutomationProperties.Name="Markierte Verlaufseinträge löschen"
-                            ToolTip="Markierte Verlaufseinträge löschen"/>
+                            IsEnabled="False" Click="DeleteMarked" AutomationProperties.Name="{local:L10n DeleteMarked}"
+                            ToolTip="{local:L10n DeleteMarked}"/>
                 </StackPanel>
                 <Border x:Name="SearchBox" Grid.Column="1" Margin="7,0" Background="{StaticResource ControlSurface}"
                         BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8"
@@ -178,28 +179,28 @@
                         <ScaleTransform x:Name="SearchScale" ScaleX=".84"/>
                     </Border.RenderTransform>
                     <Grid>
-                        <TextBlock x:Name="SearchPlaceholder" Text="Verlauf durchsuchen" Foreground="{StaticResource Muted}"
+                        <TextBlock x:Name="SearchPlaceholder" Text="{local:L10n SearchHistory}" Foreground="{StaticResource Muted}"
                                    IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBox x:Name="Search" AutomationProperties.Name="Verlauf durchsuchen" Background="Transparent"
+                        <TextBox x:Name="Search" AutomationProperties.Name="{local:L10n SearchHistory}" Background="Transparent"
                                  Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}" SelectionBrush="{StaticResource TextSelection}"
                                  BorderThickness="0" Padding="8,4" VerticalContentAlignment="Center" TextChanged="SearchChanged"/>
                     </Grid>
                 </Border>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <Button x:Name="SearchToggle" Style="{StaticResource ToolbarButton}" Content="&#xE721;" Margin="0,0,6,0"
-                            AutomationProperties.Name="Suche öffnen" ToolTip="Suche öffnen" Click="ToggleSearch"/>
+                            AutomationProperties.Name="{local:L10n OpenSearch}" ToolTip="{local:L10n OpenSearch}" Click="ToggleSearch"/>
                     <Button Style="{StaticResource ToolbarButton}" Content="&#xE713;" Margin="0,0,6,0"
-                            AutomationProperties.Name="Einstellungen" ToolTip="Einstellungen" Click="OpenSettings"/>
+                            AutomationProperties.Name="{local:L10n Settings}" ToolTip="{local:L10n Settings}" Click="OpenSettings"/>
                     <Button Style="{StaticResource ToolbarButton}" Content="&#xE711;"
-                            AutomationProperties.Name="Schließen" ToolTip="Schließen" Click="CloseMenu"/>
+                            AutomationProperties.Name="{local:L10n Close}" ToolTip="{local:L10n Close}" Click="CloseMenu"/>
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="1" Margin="13,0,13,0">
                 <ListBox x:Name="Entries" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}"
                          VirtualizingPanel.ScrollUnit="Pixel"
                          VirtualizingStackPanel.VirtualizationMode="Recycling"
-                         AutomationProperties.Name="Einträge im Zwischenablageverlauf"
+                         AutomationProperties.Name="{local:L10n HistoryEntries}"
                          PreviewMouseLeftButtonDown="OnEntriesPointerDown"
                          PreviewMouseLeftButtonUp="OnEntriesPointerUp"
                          PreviewMouseWheel="OnEntriesWheel">

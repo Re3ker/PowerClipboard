@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SettingsTitle" xml:space="preserve"><value>PowerClipboard · Einstellungen</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>PowerClipboard · Verlauf</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>Tastenkürzel</value></data>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="HistoryLimit" xml:space="preserve"><value>Maximale Einträge</value></data>
+  <data name="SaveHistory" xml:space="preserve"><value>Lokal speichern</value></data>
+  <data name="SaveHistoryHint" xml:space="preserve"><value>Der Verlauf bleibt nach einem Neustart verfügbar.</value></data>
+  <data name="OnSelection" xml:space="preserve"><value>Beim Auswählen</value></data>
+  <data name="CopyOnSelect" xml:space="preserve"><value>In die Zwischenablage kopieren</value></data>
+  <data name="PasteOnSelect" xml:space="preserve"><value>Direkt einfügen</value></data>
+  <data name="PasteHint" xml:space="preserve"><value>Beim Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage.</value></data>
+  <data name="CaptureFormats" xml:space="preserve"><value>Inhalte erfassen</value></data>
+  <data name="Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Images" xml:space="preserve"><value>Bilder</value></data>
+  <data name="RichFormats" xml:space="preserve"><value>Formatierte Inhalte</value></data>
+  <data name="Files" xml:space="preserve"><value>Dateien</value></data>
+  <data name="OtherFormats" xml:space="preserve"><value>Sonstige Formate</value></data>
+  <data name="Control" xml:space="preserve"><value>Strg</value></data>
+  <data name="Shift" xml:space="preserve"><value>Umschalt</value></data>
+  <data name="ShortcutKey" xml:space="preserve"><value>Taste für das Tastenkürzel</value></data>
+  <data name="ResetShortcut" xml:space="preserve"><value>Win + V zurücksetzen</value></data>
+  <data name="MenuPosition" xml:space="preserve"><value>Menüposition</value></data>
+  <data name="AtCaret" xml:space="preserve"><value>An der Texteingabemarke</value></data>
+  <data name="AtCorner" xml:space="preserve"><value>Unten rechts auf dem Bildschirm</value></data>
+  <data name="AtMouse" xml:space="preserve"><value>An der Mausposition</value></data>
+  <data name="KeepHistoryOpen" xml:space="preserve"><value>Verlauf offen halten</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Mit Windows starten</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="AutomaticUpdateCheck" xml:space="preserve"><value>Automatisch nach Updates suchen</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Jetzt nach Updates suchen</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="MarkEntry" xml:space="preserve"><value>Eintrag zum Löschen markieren</value></data>
+  <data name="UnmarkEntry" xml:space="preserve"><value>Markierung des Eintrags aufheben</value></data>
+  <data name="Unmark" xml:space="preserve"><value>Markierung aufheben</value></data>
+  <data name="MarkAll" xml:space="preserve"><value>Alle Einträge markieren</value></data>
+  <data name="DeleteMarked" xml:space="preserve"><value>Markierte Verlaufseinträge löschen</value></data>
+  <data name="SearchHistory" xml:space="preserve"><value>Verlauf durchsuchen</value></data>
+  <data name="OpenSearch" xml:space="preserve"><value>Suche öffnen</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>Suche schließen</value></data>
+  <data name="Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="HistoryEntries" xml:space="preserve"><value>Einträge im Zwischenablageverlauf</value></data>
+  <data name="RefocusSearch" xml:space="preserve"><value>{0} erneut drücken, um die Suche zu fokussieren.</value></data>
+  <data name="NoSearchResults" xml:space="preserve"><value>Keine Einträge für diese Suche</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Der Verlauf ist leer. Kopiere etwas, um es hier zu sehen.</value></data>
+  <data name="SelectionDisabled" xml:space="preserve"><value>Auswahlaktionen deaktiviert</value></data>
+  <data name="OneEntry" xml:space="preserve"><value>1 Eintrag</value></data>
+  <data name="EntryCount" xml:space="preserve"><value>{0} Einträge</value></data>
+  <data name="MarkSearchResults" xml:space="preserve"><value>Alle Suchtreffer markieren</value></data>
+  <data name="Image" xml:space="preserve"><value>Bild</value></data>
+  <data name="File" xml:space="preserve"><value>Datei</value></data>
+  <data name="FileCount" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="RichText" xml:space="preserve"><value>Formatierter Text</value></data>
+  <data name="ClipboardContent" xml:space="preserve"><value>Zwischenablageinhalt</value></data>
+  <data name="CurrentVersion" xml:space="preserve"><value>Aktuelle Version {0}.</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} ist verfügbar.</value></data>
+  <data name="NoStableUpdate" xml:space="preserve"><value>Kein neuer stabiler Release.</value></data>
+  <data name="InstallUpdate" xml:space="preserve"><value>Installieren und neu starten</value></data>
+  <data name="DownloadZip" xml:space="preserve"><value>Portables ZIP herunterladen</value></data>
+  <data name="OpenRelease" xml:space="preserve"><value>Release öffnen</value></data>
+  <data name="CheckingUpdates" xml:space="preserve"><value>Suche nach Updates …</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>GitHub konnte gerade nicht auf Updates geprüft werden.</value></data>
+  <data name="ConfirmUpdate" xml:space="preserve"><value>Version {0} installieren und PowerClipboard neu starten?</value></data>
+  <data name="SessionHistoryEnds" xml:space="preserve"><value>Der Sitzungsverlauf endet beim Neustart.</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>PowerClipboard-Update</value></data>
+  <data name="DownloadingUpdate" xml:space="preserve"><value>Setup wird heruntergeladen und geprüft …</value></data>
+  <data name="InvalidHistoryLimit" xml:space="preserve"><value>Gib eine Verlaufslänge von 1 bis {0} ein.</value></data>
+  <data name="InvalidShortcut" xml:space="preserve"><value>Wähle eine Taste mit Win, Strg oder Alt. Strg + V und Win + L bleiben reserviert.</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Einstellungen gespeichert</value></data>
+  <data name="ShortcutActivationFailed" xml:space="preserve"><value>Das Kürzel konnte nicht aktiviert werden. {0}</value></data>
+  <data name="PossibleShortcutConflict" xml:space="preserve"><value>{0} kann in Windows oder anderen Apps bereits eine Funktion haben. Soll PowerClipboard die Kombination übernehmen?</value></data>
+  <data name="ShortcutConflict" xml:space="preserve"><value>Windows meldet, dass {0} bereits belegt ist. Soll PowerClipboard die Kombination übernehmen?</value></data>
+  <data name="ConfirmShortcut" xml:space="preserve"><value>Tastenkürzel übernehmen?</value></data>
+  <data name="KeepShortcut" xml:space="preserve"><value>Das bisherige Kürzel bleibt aktiv.</value></data>
+  <data name="StoredShortcutUnavailable" xml:space="preserve"><value>Das gespeicherte Tastenkürzel ist gerade nicht verfügbar (Windows-Fehler {0}).</value></data>
+  <data name="ClipboardUnavailable" xml:space="preserve"><value>Die Zwischenablage kann nicht überwacht werden (Windows-Fehler {0}).</value></data>
+  <data name="OpenHistory" xml:space="preserve"><value>Verlauf öffnen</value></data>
+  <data name="Exit" xml:space="preserve"><value>Beenden</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>Die Zwischenablage ist belegt. Versuche es erneut.</value></data>
+  <data name="SaveOptionsFailed" xml:space="preserve"><value>Die Einstellungen konnten nicht vollständig gespeichert werden.</value></data>
+  <data name="WindowsError" xml:space="preserve"><value>Windows-Fehler {0}</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Speichern fehlgeschlagen</value></data>
+  <data name="MissingAppPath" xml:space="preserve"><value>Der Anwendungspfad fehlt.</value></data>
+  <data name="AutoStartRequiresExe" xml:space="preserve"><value>Autostart benötigt die PowerClipboard.exe.</value></data>
+  <data name="DirectInstallUnavailable" xml:space="preserve"><value>Dieses Setup kann nicht direkt installiert werden.</value></data>
+  <data name="UpdateInProgress" xml:space="preserve"><value>Ein Update wird bereits vorbereitet.</value></data>
+  <data name="WrongPackageSize" xml:space="preserve"><value>Die Dateigröße stimmt nicht mit dem Release überein.</value></data>
+  <data name="PackageTooLarge" xml:space="preserve"><value>Das Setup ist größer als im Release angegeben.</value></data>
+  <data name="IncompletePackage" xml:space="preserve"><value>Das Setup wurde unvollständig heruntergeladen.</value></data>
+  <data name="HelperStartFailed" xml:space="preserve"><value>Der Update-Helfer konnte nicht starten.</value></data>
+  <data name="SignatureSizeInvalid" xml:space="preserve"><value>Die Update-Signatur hat eine ungültige Länge.</value></data>
+  <data name="SignatureMissing" xml:space="preserve"><value>Für dieses Update fehlt ein gültiger Signaturnachweis.</value></data>
+  <data name="SignatureInvalid" xml:space="preserve"><value>Die Signatur des Updates konnte nicht bestätigt werden.</value></data>
+  <data name="PackageHashInvalid" xml:space="preserve"><value>Die Prüfsumme des Updates stimmt nicht.</value></data>
+  <data name="InstallationMissing" xml:space="preserve"><value>Die bestehende Installation wurde nicht gefunden.</value></data>
+  <data name="StagedUpdateMissing" xml:space="preserve"><value>Das vorbereitete Update wurde nicht gefunden.</value></data>
+  <data name="UpdateProcessMissing" xml:space="preserve"><value>Der ursprüngliche Prozess wurde nicht gefunden.</value></data>
+  <data name="InstallerStartFailed" xml:space="preserve"><value>Das Setup konnte nicht starten.</value></data>
+  <data name="RestartWindows" xml:space="preserve"><value>Windows benötigt einen Neustart, um das Update abzuschließen.</value></data>
+  <data name="InstallerError" xml:space="preserve"><value>Das Setup meldet Fehler {0}. Das Protokoll liegt neben dem heruntergeladenen Paket.</value></data>
+</root>

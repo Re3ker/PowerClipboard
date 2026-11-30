@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Markup;
 
 namespace PowerClipboard;
 
@@ -34,6 +35,8 @@ public partial class MainWindow : Window
         AutoStart.IsChecked = Settings.IsAutoStartEnabled();
         CheckForUpdates.IsChecked = value.CheckForUpdates;
         Position.SelectedIndex = (int)value.Position;
+        LanguageSelector.SelectedIndex = value.Language == "de" ? 1 : 0;
+        Language = XmlLanguage.GetLanguage(Localizer.Current.Code);
         ShowShortcut(value.Hotkey);
         ActiveShortcut.Text = value.Hotkey.Label;
         Status.Text = app.StartupIssue ?? "";
@@ -46,25 +49,25 @@ public partial class MainWindow : Window
     internal void ShowUpdate(AvailableUpdate? update, bool checkedNow)
     {
         availableUpdate = update;
-        var current = $"Aktuelle Version {UpdateService.CurrentVersion}.";
-        UpdateStatus.Text = update is not null ? $"{current} Version {update.Version} verfügbar." :
-            checkedNow ? $"{current} Kein neuer stabiler Release." : current;
+        var current = Localizer.Format("CurrentVersion", UpdateService.CurrentVersion);
+        UpdateStatus.Text = update is not null ? $"{current} {Localizer.Format("UpdateAvailable", update.Version)}" :
+            checkedNow ? $"{current} {Localizer.Get("NoStableUpdate")}" : current;
         ApplyUpdateButton.Visibility = update is null ? Visibility.Collapsed : Visibility.Visible;
-        ApplyUpdateButton.Content = CanApplyUpdate ? "Installieren und neu starten" :
-            !UpdateService.IsInstalled && update?.HasZip == true ? "Portables ZIP herunterladen" : "Release öffnen";
+        ApplyUpdateButton.Content = CanApplyUpdate ? Localizer.Get("InstallUpdate") :
+            !UpdateService.IsInstalled && update?.HasZip == true ? Localizer.Get("DownloadZip") : Localizer.Get("OpenRelease");
     }
 
     private async void CheckUpdates(object sender, RoutedEventArgs e)
     {
         SetUpdateBusy(true);
-        UpdateStatus.Text = "Suche nach Updates …";
+        UpdateStatus.Text = Localizer.Get("CheckingUpdates");
         try
         {
             ShowUpdate(await app.Updates.CheckAsync(automatic: false, app.UpdateCancellation), checkedNow: true);
         }
         catch (Exception error) when (UpdateService.IsCheckError(error))
         {
-            UpdateStatus.Text = "GitHub konnte gerade nicht auf Updates geprüft werden.";
+            UpdateStatus.Text = Localizer.Get("UpdateCheckFailed");
         }
         finally { SetUpdateBusy(false); }
     }
@@ -83,16 +86,16 @@ public partial class MainWindow : Window
                 return;
             }
 
-            string message = $"Version {update.Version} installieren und PowerClipboard neu starten?";
+            string message = Localizer.Format("ConfirmUpdate", update.Version);
             if (!app.Options.PersistHistory)
-                message += "\n\nDer Sitzungsverlauf endet beim Neustart.";
+                message += "\n\n" + Localizer.Get("SessionHistoryEnds");
             if (!string.IsNullOrWhiteSpace(update.Notes))
                 message += $"\n\n{update.Notes}";
-            if (MessageBox.Show(this, message, "PowerClipboard-Update", MessageBoxButton.YesNo,
+            if (MessageBox.Show(this, message, Localizer.Get("UpdateTitle"), MessageBoxButton.YesNo,
                 MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
 
-            UpdateStatus.Text = "Setup wird heruntergeladen und geprüft …";
+            UpdateStatus.Text = Localizer.Get("DownloadingUpdate");
             await UpdateService.StartInstallation(update, app.UpdateCancellation);
             app.Shutdown();
         }
@@ -126,7 +129,7 @@ public partial class MainWindow : Window
     {
         if (!int.TryParse(HistoryLimit.Text, out int limit) || limit < 1 || limit > Settings.MaxLimit)
         {
-            Status.Text = $"Gib eine Verlaufslänge von 1 bis {Settings.MaxLimit} ein.";
+            Status.Text = Localizer.Format("InvalidHistoryLimit", Settings.MaxLimit);
             HistoryLimit.Focus();
             return;
         }
@@ -139,7 +142,7 @@ public partial class MainWindow : Window
         var shortcut = new Shortcut(modifiers, (ShortcutKey.SelectedItem as KeyChoice)?.Code ?? 0);
         if (!shortcut.IsSupported)
         {
-            Status.Text = "Wähle eine Taste mit Win, Strg oder Alt. Strg + V und Win + L bleiben reserviert.";
+            Status.Text = Localizer.Get("InvalidShortcut");
             return;
         }
 
@@ -159,9 +162,16 @@ public partial class MainWindow : Window
             RichText = RichTextFormat.IsChecked == true,
             Files = FileFormat.IsChecked == true,
             Other = OtherFormat.IsChecked == true,
-            Position = (MenuPosition)Position.SelectedIndex
+            Position = (MenuPosition)Position.SelectedIndex,
+            Language = (LanguageSelector.SelectedItem as ComboBoxItem)?.Tag as string ?? "en"
         };
-        Status.Text = app.SaveOptions(value, AutoStart.IsChecked == true) ?? "Einstellungen gespeichert";
+        bool changedLanguage = value.Language != app.Options.Language;
+        Status.Text = app.SaveOptions(value, AutoStart.IsChecked == true) ?? Localizer.Get("SettingsSaved");
+        if (changedLanguage && app.Options.Language == value.Language)
+        {
+            Language = XmlLanguage.GetLanguage(Localizer.Current.Code);
+            ShowUpdate(availableUpdate, checkedNow: false);
+        }
         ActiveShortcut.Text = app.Options.Hotkey.Label;
     }
 
@@ -174,27 +184,25 @@ public partial class MainWindow : Window
             modifiers == Modifiers.Alt && shortcut.Key == 0x73);
         if (!likelyConflict)
         {
-            if (app.SetShortcut(shortcut, builtIn, out var error))
+            if (app.SetShortcut(shortcut, builtIn, out var error, out bool inUse))
                 return true;
-            if (error != "belegt")
+            if (!inUse)
             {
-                Status.Text = $"Das Kürzel konnte nicht aktiviert werden. {error}";
+                Status.Text = Localizer.Format("ShortcutActivationFailed", error ?? "");
                 return false;
             }
         }
 
-        string message = likelyConflict
-            ? $"{shortcut.Label} kann in Windows oder anderen Apps bereits eine Funktion haben. Soll PowerClipboard die Kombination übernehmen?"
-            : $"Windows meldet, dass {shortcut.Label} bereits belegt ist. Soll PowerClipboard die Kombination übernehmen?";
-        if (MessageBox.Show(this, message, "Tastenkürzel übernehmen?", MessageBoxButton.YesNo,
+        string message = Localizer.Format(likelyConflict ? "PossibleShortcutConflict" : "ShortcutConflict", shortcut.Label);
+        if (MessageBox.Show(this, message, Localizer.Get("ConfirmShortcut"), MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
-            Status.Text = "Das bisherige Kürzel bleibt aktiv.";
+            Status.Text = Localizer.Get("KeepShortcut");
             return false;
         }
-        if (app.SetShortcut(shortcut, intercept: true, out var overrideError))
+        if (app.SetShortcut(shortcut, intercept: true, out var overrideError, out _))
             return true;
-        Status.Text = $"Das bisherige Kürzel bleibt aktiv. {overrideError}";
+        Status.Text = $"{Localizer.Get("KeepShortcut")} {overrideError}";
         return false;
     }
 }

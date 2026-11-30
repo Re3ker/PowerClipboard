@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SettingsTitle" xml:space="preserve"><value>PowerClipboard · Settings</value></data>
+  <data name="HistoryTitle" xml:space="preserve"><value>PowerClipboard · History</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>Keyboard shortcut</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
+  <data name="HistoryLimit" xml:space="preserve"><value>Maximum entries</value></data>
+  <data name="SaveHistory" xml:space="preserve"><value>Save locally</value></data>
+  <data name="SaveHistoryHint" xml:space="preserve"><value>Keep the history after a restart.</value></data>
+  <data name="OnSelection" xml:space="preserve"><value>When selecting</value></data>
+  <data name="CopyOnSelect" xml:space="preserve"><value>Copy to clipboard</value></data>
+  <data name="PasteOnSelect" xml:space="preserve"><value>Paste directly</value></data>
+  <data name="PasteHint" xml:space="preserve"><value>The selected item stays on the clipboard after pasting.</value></data>
+  <data name="CaptureFormats" xml:space="preserve"><value>Capture formats</value></data>
+  <data name="Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Images" xml:space="preserve"><value>Images</value></data>
+  <data name="RichFormats" xml:space="preserve"><value>Rich content</value></data>
+  <data name="Files" xml:space="preserve"><value>Files</value></data>
+  <data name="OtherFormats" xml:space="preserve"><value>Other formats</value></data>
+  <data name="Control" xml:space="preserve"><value>Ctrl</value></data>
+  <data name="Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="ShortcutKey" xml:space="preserve"><value>Key for the shortcut</value></data>
+  <data name="ResetShortcut" xml:space="preserve"><value>Reset to Win + V</value></data>
+  <data name="MenuPosition" xml:space="preserve"><value>Menu position</value></data>
+  <data name="AtCaret" xml:space="preserve"><value>At the text cursor</value></data>
+  <data name="AtCorner" xml:space="preserve"><value>Bottom right of the screen</value></data>
+  <data name="AtMouse" xml:space="preserve"><value>At the mouse pointer</value></data>
+  <data name="KeepHistoryOpen" xml:space="preserve"><value>Keep history open</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="AutomaticUpdateCheck" xml:space="preserve"><value>Check for updates automatically</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Check for updates now</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="MarkEntry" xml:space="preserve"><value>Mark item for deletion</value></data>
+  <data name="UnmarkEntry" xml:space="preserve"><value>Unmark item</value></data>
+  <data name="Unmark" xml:space="preserve"><value>Unmark</value></data>
+  <data name="MarkAll" xml:space="preserve"><value>Mark all items</value></data>
+  <data name="DeleteMarked" xml:space="preserve"><value>Delete marked history entries</value></data>
+  <data name="SearchHistory" xml:space="preserve"><value>Search history</value></data>
+  <data name="OpenSearch" xml:space="preserve"><value>Open search</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>Close search</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="HistoryEntries" xml:space="preserve"><value>Clipboard history entries</value></data>
+  <data name="RefocusSearch" xml:space="preserve"><value>Press {0} again to focus the search.</value></data>
+  <data name="NoSearchResults" xml:space="preserve"><value>No entries match your search.</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Your history is empty. Copy something to see it here.</value></data>
+  <data name="SelectionDisabled" xml:space="preserve"><value>Selection actions disabled</value></data>
+  <data name="OneEntry" xml:space="preserve"><value>1 entry</value></data>
+  <data name="EntryCount" xml:space="preserve"><value>{0} entries</value></data>
+  <data name="MarkSearchResults" xml:space="preserve"><value>Mark all search results</value></data>
+  <data name="Image" xml:space="preserve"><value>Image</value></data>
+  <data name="File" xml:space="preserve"><value>File</value></data>
+  <data name="FileCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="RichText" xml:space="preserve"><value>Formatted text</value></data>
+  <data name="ClipboardContent" xml:space="preserve"><value>Clipboard content</value></data>
+  <data name="CurrentVersion" xml:space="preserve"><value>Current version {0}.</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="NoStableUpdate" xml:space="preserve"><value>No new stable release.</value></data>
+  <data name="InstallUpdate" xml:space="preserve"><value>Install and restart</value></data>
+  <data name="DownloadZip" xml:space="preserve"><value>Download portable ZIP</value></data>
+  <data name="OpenRelease" xml:space="preserve"><value>Open release</value></data>
+  <data name="CheckingUpdates" xml:space="preserve"><value>Checking for updates …</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>Could not check GitHub for updates.</value></data>
+  <data name="ConfirmUpdate" xml:space="preserve"><value>Install version {0} and restart PowerClipboard?</value></data>
+  <data name="SessionHistoryEnds" xml:space="preserve"><value>Restarting will clear this session’s history.</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>PowerClipboard Update</value></data>
+  <data name="DownloadingUpdate" xml:space="preserve"><value>Downloading and verifying the setup …</value></data>
+  <data name="InvalidHistoryLimit" xml:space="preserve"><value>Enter a history limit from 1 to {0}.</value></data>
+  <data name="InvalidShortcut" xml:space="preserve"><value>Choose a key with Win, Ctrl, or Alt. Ctrl + V and Win + L are reserved.</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Settings saved</value></data>
+  <data name="ShortcutActivationFailed" xml:space="preserve"><value>Could not activate the shortcut. {0}</value></data>
+  <data name="PossibleShortcutConflict" xml:space="preserve"><value>{0} may already be used by Windows or another app. Should PowerClipboard take over this shortcut?</value></data>
+  <data name="ShortcutConflict" xml:space="preserve"><value>Windows reports that {0} is already in use. Should PowerClipboard take over this shortcut?</value></data>
+  <data name="ConfirmShortcut" xml:space="preserve"><value>Take over shortcut?</value></data>
+  <data name="KeepShortcut" xml:space="preserve"><value>The previous shortcut stays active.</value></data>
+  <data name="StoredShortcutUnavailable" xml:space="preserve"><value>The saved shortcut is unavailable (Windows error {0}).</value></data>
+  <data name="ClipboardUnavailable" xml:space="preserve"><value>Could not monitor the clipboard (Windows error {0}).</value></data>
+  <data name="OpenHistory" xml:space="preserve"><value>Open history</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>The clipboard is busy. Try again.</value></data>
+  <data name="SaveOptionsFailed" xml:space="preserve"><value>Could not save all settings.</value></data>
+  <data name="WindowsError" xml:space="preserve"><value>Windows error {0}</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Could not save settings.</value></data>
+  <data name="MissingAppPath" xml:space="preserve"><value>The application path is missing.</value></data>
+  <data name="AutoStartRequiresExe" xml:space="preserve"><value>Start with Windows requires PowerClipboard.exe.</value></data>
+  <data name="DirectInstallUnavailable" xml:space="preserve"><value>This setup cannot be installed directly.</value></data>
+  <data name="UpdateInProgress" xml:space="preserve"><value>An update is already being prepared.</value></data>
+  <data name="WrongPackageSize" xml:space="preserve"><value>The file size does not match the release.</value></data>
+  <data name="PackageTooLarge" xml:space="preserve"><value>The setup is larger than specified in the release.</value></data>
+  <data name="IncompletePackage" xml:space="preserve"><value>The setup download is incomplete.</value></data>
+  <data name="HelperStartFailed" xml:space="preserve"><value>Could not start the update helper.</value></data>
+  <data name="SignatureSizeInvalid" xml:space="preserve"><value>The update signature has an invalid length.</value></data>
+  <data name="SignatureMissing" xml:space="preserve"><value>This update is missing a valid signature.</value></data>
+  <data name="SignatureInvalid" xml:space="preserve"><value>Could not verify the update signature.</value></data>
+  <data name="PackageHashInvalid" xml:space="preserve"><value>The update checksum does not match.</value></data>
+  <data name="InstallationMissing" xml:space="preserve"><value>Could not find the existing installation.</value></data>
+  <data name="StagedUpdateMissing" xml:space="preserve"><value>Could not find the prepared update.</value></data>
+  <data name="UpdateProcessMissing" xml:space="preserve"><value>Could not find the original process.</value></data>
+  <data name="InstallerStartFailed" xml:space="preserve"><value>Could not start the setup.</value></data>
+  <data name="RestartWindows" xml:space="preserve"><value>Restart Windows to finish the update.</value></data>
+  <data name="InstallerError" xml:space="preserve"><value>Setup reported error {0}. The log is next to the downloaded package.</value></data>
+</root>

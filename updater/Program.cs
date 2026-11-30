@@ -7,20 +7,24 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        if (args is not [var processId, var package, var versionText, var hash, var signatureText] ||
-            !int.TryParse(processId, out int pid) || !Version.TryParse(versionText, out var version) ||
+        if (args.Length is not (5 or 6) ||
+            !int.TryParse(args[0], out int pid) || !Version.TryParse(args[2], out var version) ||
             version <= UpdateServiceVersion())
             return 1;
 
+        var package = args[1];
+        var hash = args[3];
+        var signatureText = args[4];
+        Localizer.Current.Set(args.Length == 6 ? args[5] : null);
         string? installed = InstalledExecutable();
         bool canRestart = false;
         try
         {
             if (installed is null || !File.Exists(installed))
-                throw new InvalidOperationException("Die bestehende Installation wurde nicht gefunden.");
+                throw new InvalidOperationException(Localizer.Get("InstallationMissing"));
             var stagedPackage = Path.Combine(AppContext.BaseDirectory, "update.msi");
             if (!string.Equals(Path.GetFullPath(package), stagedPackage, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Das vorbereitete Update wurde nicht gefunden.");
+                throw new InvalidOperationException(Localizer.Get("StagedUpdateMissing"));
 
             Process? app = null;
             try { app = Process.GetProcessById(pid); }
@@ -30,7 +34,7 @@ internal static class Program
                 if (app is not null && !app.HasExited)
                 {
                     if (!string.Equals(app.MainModule?.FileName, installed, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("Der ursprüngliche Prozess wurde nicht gefunden.");
+                        throw new InvalidOperationException(Localizer.Get("UpdateProcessMissing"));
                     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                     await app.WaitForExitAsync(timeout.Token);
                 }
@@ -47,15 +51,15 @@ internal static class Program
             foreach (var argument in new[] { "/i", stagedPackage, "/passive", "/norestart",
                 "/L*v", Path.Combine(AppContext.BaseDirectory, "install.log") })
                 command.ArgumentList.Add(argument);
-            using var installer = Process.Start(command) ?? throw new InvalidOperationException("Das Setup konnte nicht starten.");
+            using var installer = Process.Start(command) ?? throw new InvalidOperationException(Localizer.Get("InstallerStartFailed"));
             await installer.WaitForExitAsync();
             if (installer.ExitCode is 3010 or 1641)
             {
-                Notify("Windows benötigt einen Neustart, um das Update abzuschließen.");
+                Notify(Localizer.Get("RestartWindows"));
                 return installer.ExitCode;
             }
             if (installer.ExitCode != 0)
-                throw new InvalidOperationException($"Das Setup meldet Fehler {installer.ExitCode}. Das Protokoll liegt neben dem heruntergeladenen Paket.");
+                throw new InvalidOperationException(Localizer.Format("InstallerError", installer.ExitCode));
             Restart(InstalledExecutable() ?? installed);
             readLock.Dispose();
             try { File.Delete(stagedPackage); }
@@ -90,7 +94,7 @@ internal static class Program
     private static void Restart(string executable) =>
         Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true })?.Dispose();
 
-    private static void Notify(string message) => MessageBox(0, message, "PowerClipboard-Update", 0x40);
+    private static void Notify(string message) => MessageBox(0, message, Localizer.Get("UpdateTitle"), 0x40);
 
     [DllImport("user32.dll", EntryPoint = "MessageBoxW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int MessageBox(nint owner, string message, string caption, uint type);

@@ -1,86 +1,87 @@
 # PowerClipboard
 
-PowerClipboard erweitert den Zwischenablageverlauf von Windows 11. Mit **Win+V** öffnest du deinen durchsuchbaren Verlauf und kannst frühere Einträge wieder kopieren oder direkt einfügen. Die App läuft im Infobereich und speichert standardmäßig bis zu 100 Einträge für die laufende Sitzung.
+PowerClipboard extends the Windows 11 clipboard history. Press **Win+V** to search previous entries and copy or paste them again. The app runs in the system tray and keeps up to 100 entries for the current session by default.
 
-## Vergleich mit dem Windows-Zwischenablageverlauf
+## Comparison with Windows clipboard history
 
-| Funktion | PowerClipboard | Windows-11-Zwischenablageverlauf |
+| Feature | PowerClipboard | Windows 11 clipboard history |
 | --- | --- | --- |
-| **Verlaufslänge** | **100 Einträge** voreingestellt, bis zu **5.000** einstellbar. Zusätzlich gilt ein Gesamtlimit von 256 MiB. | 25 Einträge. Angeheftete Einträge werden beim Aufräumen übersprungen. |
-| **Verlauf durchsuchen** | Suche nach Text und Dateinamen | Keine Verlaufssuche |
-| **Nach einem Neustart** | Der vorhandene Verlauf bleibt auf Wunsch lokal gespeichert. Standardmäßig gilt er für die laufende Sitzung. | Angeheftete Einträge bleiben erhalten. |
-| **Einträge löschen** | Einzelne Einträge, eine Mehrfachauswahl, alle Suchtreffer oder den ganzen Verlauf löschen | Einzelne Einträge oder alle nicht angehefteten Einträge löschen |
-| **Aktion beim Anklicken** | Kopieren und Direkteinfügen separat einstellbar | Auswahl fügt den Eintrag direkt ein. |
-| **Tastenkürzel** | **Win+V** voreingestellt, in den Einstellungen änderbar | **Win+V** |
-| **Position des Verlaufs** | Am Textcursor, unten rechts am Bildschirmrand oder an der Maus. Auf Wunsch bleibt das Fenster offen und lässt sich verschieben. | Windows positioniert das Verlaufsfenster. |
-| **Größe je Eintrag** | Bis zu **32 MiB** an Formatdaten | Bis zu 4 MB |
-| **Formate im Verlauf** | Text, formatierte Inhalte und Bilder. Dateipfade, virtuelle Dateien und weitere kompatible Formate sind zuschaltbar. | Text, HTML und Bitmap |
-| **Bild als Datei ablegen** | Kann ein Bild aus dem Verlauf als Datei im Explorer oder auf dem Desktop anbieten. | Keine eigene Funktion zum Ablegen als Datei |
-| **Geräteübergreifende Synchronisierung** | Speicherung auf dem aktuellen Gerät | Optionale Synchronisierung von Text über ein Microsoft- oder Arbeitskonto |
+| **History length** | **100 entries** by default, configurable up to **5,000**. A 256 MiB total limit also applies. | 25 entries. Pinned items are kept when Windows makes room for new entries. |
+| **Search** | Search text and file names | No history search |
+| **After a restart** | Optionally save the current history locally. Session-only history is the default. | Pinned items are retained. |
+| **Delete entries** | Delete individual entries, a selection, all search results, or the full history | Delete individual or all unpinned items |
+| **Action on selection** | Configure copying and direct paste separately | Paste the selected entry |
+| **Keyboard shortcut** | **Win+V** by default, configurable in settings | **Win+V** |
+| **History placement** | Choose the text cursor, bottom-right corner, or mouse pointer. You can also keep the window open and move it. | Windows positions the history window. |
+| **Size per item** | Up to **32 MiB** of format data | Up to 4 MB |
+| **Supported formats** | Text, rich content, and images. Enable file paths, virtual files, and other compatible formats in settings. | Text, HTML, and bitmap |
+| **Paste an image as a file** | Can offer a history image as a file in File Explorer or on the desktop | No dedicated action to save a history item as a file |
+| **Cross-device sync** | Storage on the current device | Optional text sync through a Microsoft or work account |
 
-[Microsoft-Dokumentation zum Windows-Zwischenablageverlauf](https://support.microsoft.com/de-de/windows/apps/using-the-clipboard)
+[Microsoft documentation for Windows clipboard history](https://support.microsoft.com/en-us/windows/apps/using-the-clipboard)
 
 ## Download
 
-Beide Pakete sind für **Windows 11 x64** und enthalten die .NET-Desktop-Laufzeit. [Aktuellen Release herunterladen](https://github.com/Re3ker/PowerClipboard/releases/latest)
+Both packages target **Windows 11 x64** and include the .NET Desktop Runtime. [Download the latest stable release](https://github.com/Re3ker/PowerClipboard/releases/latest)
 
-- **MSI-Setup** für die Installation im aktuellen Windows-Konto und spätere Updates direkt aus der App.
-- **Portables ZIP** zum Entpacken. Starte anschließend `PowerClipboard.exe`.
+- **MSI setup** installs the app for the current Windows account and supports in-app updates.
+- **Portable ZIP** runs after extraction. Open `PowerClipboard.exe` to start.
 
-Windows kann beim Öffnen der heruntergeladenen Datei eine Warnung anzeigen oder den Start blockieren.
+Windows security settings determine whether opening the download displays a warning or is blocked.
 
-## Bedienung
+## Getting started
 
-- **Verlauf öffnen.** Drücke **Win+V**. Tastenkürzel und Menüposition sind einstellbar.
-- **Suchen und löschen.** Das Suchsymbol öffnet die Suche nach Text und Dateinamen. Über die Eintragssymbole markierst du einzelne Einträge, über die Checkbox alle Einträge oder alle Suchtreffer. Der Papierkorb löscht die markierten Einträge.
-- **Frühere Inhalte verwenden.** Klicke auf einen Eintrag, um ihn je nach Einstellung zu kopieren oder direkt einzufügen. Nach dem Direkteinfügen bleibt der Inhalt in der Zwischenablage. Falls Windows das Direkteinfügen verhindert, kannst du ihn im ursprünglichen Fenster manuell einfügen.
-- **Einstellungen öffnen.** Doppelklicke auf das PowerClipboard-Symbol im Infobereich oder wähle im Kontextmenü **Einstellungen**. Dort findest du auch **Mit Windows starten**.
+- **Open history.** Press **Win+V**. You can change the shortcut and menu position in settings.
+- **Find and delete entries.** Use the search icon to find text or file names. Mark individual entries using their icons or use the checkbox to mark every entry or search result. The trash button deletes the marked entries.
+- **Reuse content.** Select an entry to copy it or paste it directly, depending on your settings. After direct paste, the selected content stays on the clipboard. If Windows prevents direct paste, you can paste it manually in the target app.
+- **Open settings.** Double-click the system tray icon or choose **Settings** from its menu. You can also enable **Start with Windows** here.
+- **Change the display language.** In builds from `main`, choose **English** or **Deutsch** under **Settings → Windows → Language**, then select **Save**. English is the default. The settings and tray menu switch immediately, and the history opens in the chosen language.
 
-Die Standardposition **An der Texteingabemarke** richtet den Verlauf am Textcursor aus, sofern die Ziel-App dessen Position an Windows meldet. Sonst öffnet sich das Menü unten rechts. Beim Öffnen bleibt der Fokus im Editor. Klicke auf das Suchsymbol oder drücke das Öffnungskürzel erneut, um im Verlauf per Tastatur zu suchen.
+With **At the text cursor**, the history opens near the caret when the target app reports its position to Windows. Otherwise, it opens in the bottom-right corner. The editor keeps focus until you click the search button or press the shortcut again to focus search.
 
-Ein Klick außerhalb oder ein Wechsel des Vordergrundfensters schließt den Verlauf. Mit **Verlauf offen halten** kannst du ihn an der oberen Leiste verschieben und auch nach dem Einfügen weiterverwenden. Bei benutzerdefinierten Kürzeln meldet PowerClipboard erkannte Konflikte. Kürzel, die eine andere App intern verarbeitet, lassen sich über die globale Registrierung nur teilweise erkennen.
+Clicking outside the history or switching foreground windows closes it. Enable **Keep history open** to move it by its top bar and keep using it after pasting. PowerClipboard warns when Windows reports a shortcut conflict. Shortcuts handled internally by another app may be detected only in part.
 
-## Verlauf beim Neustart behalten
+## Keeping history after a restart
 
-Die Anzahl der Einträge ist zwischen 1 und 5.000 einstellbar. Beim Kopieren wird nur mit dem obersten Eintrag verglichen. Derselbe Inhalt kann nach einem anderen Eintrag erneut im Verlauf erscheinen.
+The history limit is configurable from 1 to 5,000 entries. PowerClipboard compares a new copy with the newest entry. The same content can appear again after a different entry.
 
-Aktiviere **Lokal speichern** und klicke auf **Speichern**, um auch den bereits vorhandenen Sitzungsverlauf zu sichern. Er bleibt bei Neustarts und Updates im selben Windows-Benutzerkonto erhalten. Die Einstellung ist standardmäßig aus und der Sitzungsverlauf endet dann mit dem Beenden der App.
+Enable **Save locally** and select **Save** to keep your existing session history across restarts and updates in the same Windows account. The option is off by default. Session-only history ends when you exit PowerClipboard.
 
-Der gespeicherte Verlauf liegt unverschlüsselt unter `%LOCALAPPDATA%\PowerClipboard`. PowerClipboard hat keine eigene Cloud-Synchronisierung. Bei der Deinstallation bleiben Einstellungen und lokal gespeicherter Verlauf erhalten. Deaktiviere **Lokal speichern** und klicke auf **Speichern**, wenn du den gespeicherten Verlauf davor löschen möchtest.
+Saved history is stored unencrypted in `%LOCALAPPDATA%\PowerClipboard`. Settings and saved history are kept when you uninstall the app. To remove the saved history before uninstalling, turn off **Save locally** and select **Save**.
 
-## Zwischenablageformate
+## Clipboard formats
 
-| Inhalt | Verhalten |
+| Content | Behavior |
 | --- | --- |
-| Text und formatierter Text | Standardmäßig aktiv. PowerClipboard speichert verfügbare Darstellungen wie Unicode-Text, RTF, HTML und CSV in einem Eintrag. Die Ziel-App entscheidet beim Einfügen, welche Darstellung sie verwendet. |
-| Bilder | Standardmäßig aktiv. Speicherbare Darstellungen wie DIB und PNG bleiben erhalten. Für kompatible Programme erzeugt PowerClipboard bei Bedarf zusätzlich eine Windows-Bitmap. |
-| Dateien aus dem Explorer | Zuschaltbar. Gespeichert werden die Pfade. Die Originaldateien müssen noch erreichbar sein. Die Wiederherstellung bietet sie zum Kopieren an. |
-| Virtuelle Dateien | Über **Dateien** zuschaltbar. PowerClipboard benötigt eine Gruppenbeschreibung und sämtliche dazugehörigen `FileContents`-Daten, die es als Speicherblock oder Stream auslesen kann. Die Quelle muss sie beim Kopieren bereitstellen. Bei fehlenden Daten können andere verfügbare Darstellungen desselben Eintrags erhalten bleiben. |
-| Anwendungsspezifische Formate | Über **Sonstige Formate** zuschaltbar. Registrierte Formate lassen sich wiederherstellen, wenn ihre Daten eigenständig als Speicherblock oder Stream gesichert werden können. Quellabhängige Objekte und private Handles können übersprungen werden. |
+| Text and rich text | Enabled by default. Available representations such as Unicode text, RTF, HTML, and CSV are stored in one entry. The target app decides which representation to use. |
+| Images | Enabled by default. PowerClipboard keeps supported representations such as DIB and PNG and can provide a Windows bitmap for compatible apps. |
+| Files from File Explorer | Enable **Files** to record their paths. The original files must still be available. Restored paths are offered for copying. |
+| Virtual files | Enable **Files** to capture virtual files. The source must provide a file group descriptor and all matching `FileContents` data as readable memory blocks or streams. When data is missing, PowerClipboard can keep other available representations. |
+| App-specific formats | Enable **Other formats** to restore registered formats that can be saved independently as memory blocks or streams. Source-dependent objects and private handles may be skipped. |
 
-PowerClipboard erfasst bis zu 32 MiB an Formatdaten pro Eintrag und hält insgesamt bis zu 256 MiB. Fehlt eine aktivierte, wiederherstellbare Darstellung, entfällt der Eintrag. Kopien, die mit einem von Windows dokumentierten Ausschluss für die Überwachung oder den Verlauf gekennzeichnet sind, werden übersprungen. [Windows-Zwischenablageformate](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats) · [Shell-Zwischenablageformate](https://learn.microsoft.com/en-us/windows/win32/shell/clipboard)
+PowerClipboard captures up to 32 MiB of format data per entry and keeps up to 256 MiB total. An entry needs at least one enabled, restorable representation. The app also honors Windows clipboard exclusions for monitoring and history. [Windows clipboard formats](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats) · [Shell clipboard formats](https://learn.microsoft.com/en-us/windows/win32/shell/clipboard)
 
-Beim Direkteinfügen eines Bildes bietet PowerClipboard ohne erkannten Textfokus zusätzlich eine Bilddatei an. Explorer und Desktop können dadurch eine Datei anlegen. Liegt ein erkennbares Dateiformat wie JPEG, GIF oder WebP im Verlauf vor, übernimmt PowerClipboard die Bilddaten dieses Formats. Bei reinen Pixeldaten erzeugt es eine PNG-Datei. Kopierte Dateien bleiben Dateieinträge.
+When you paste a history image without a detected text field, PowerClipboard can offer it as a file. File Explorer and the desktop can then create the file. If the entry contains recognizable image data such as JPEG, GIF, or WebP, PowerClipboard uses that format. For raw pixels it creates a PNG. Files copied from Explorer remain file entries.
 
 ## Updates
 
-**Von v0.1.6 auf v0.1.7.** Aktiviere in v0.1.6 bei Bedarf **Lokal speichern**, klicke auf **Speichern** und schließe die App über **Beenden** im Tray-Menü. Lade v0.1.7 anschließend einmal manuell herunter und starte sie im selben Windows-Benutzerkonto. [Release v0.1.7](https://github.com/Re3ker/PowerClipboard/releases/tag/v0.1.7)
+**From v0.1.6 to v0.1.7.** To keep existing entries, enable **Lokal speichern** in v0.1.6, choose **Speichern**, and select **Beenden** from the tray menu. Download v0.1.7 manually and start it under the same Windows account. [Release v0.1.7](https://github.com/Re3ker/PowerClipboard/releases/tag/v0.1.7)
 
-**Ab v0.1.7.** PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort starten. Die MSI-Ausgabe kann ein verfügbares Update nach deiner Bestätigung installieren und PowerClipboard neu starten. Vor der Installation prüfen die App und der Update-Helfer die separate Update-Signatur und die SHA-256-Prüfsumme des MSI. Die portable Ausgabe öffnet den Download des neuen ZIPs.
+**From v0.1.7 onward.** The app checks stable GitHub releases in the background. You can turn off automatic checks or check right away in settings. The MSI installation can install an update after you confirm and then restart the app. The app and the update helper both verify the detached update signature and the MSI SHA-256 checksum. The portable app opens the new ZIP download.
 
-## Setup und portables ZIP bauen
+## Building the MSI and portable ZIP
 
-Der Build benötigt das .NET 10 SDK, PowerShell 7 und WiX 6 unter Windows.
+On Windows, use the .NET 10 SDK, PowerShell 7, and WiX 6.
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
 .\installer\Build-Installer.ps1 -Version 0.1.7
 ```
 
-Für eine vorhandene WiX-Installation kannst du `-WixPath` angeben. Mit `-RuntimeVersion` legst du die .NET-10-Patchversion fest. Unter `artifacts\release` liegen Setup, portables ZIP und beide SHA-256-Prüfsummen. Die Hinweise der mitgelieferten .NET-Pakete liegen unter `Licenses`.
+Use `-WixPath` to point to an existing WiX installation and `-RuntimeVersion` to select the .NET 10 patch release. The setup, ZIP, and their SHA-256 checksum files are written to `artifacts\release`. The packaged .NET notices are under `Licenses`.
 
-Für direkte Updates genügt ein kostenloser, eigener Update-Schlüssel. Lege ihn einmal mit `.\installer\New-UpdateSigningKey.ps1` an. Windows speichert den privaten Schlüssel für das aktuelle Benutzerkonto. Für einen lokalen Build mit Update-Signatur übergib `-UpdateSigningKeyName 'PowerClipboard Release Updates'`. Verwende für Folgereleases denselben Schlüssel. Bei Verlust des Windows-Profils oder einem Schlüsselwechsel benötigen bestehende Nutzer einmal ein manuelles Setup.
+To build a package with a detached update signature, create an update key once with `.\installer\New-UpdateSigningKey.ps1`. Windows keeps the private key in the current user's key store. Pass `-UpdateSigningKeyName 'PowerClipboard Release Updates'` to use the key for local builds. Use the same key for later releases. If the Windows profile is lost or the key changes, existing users need to install a new setup manually once.
 
-`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag mit diesem Schlüssel und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Über `-NotesPath` gibst du die Release-Notizen an. Authenticode-Signierung bleibt über `-SigningCertificateThumbprint` und bei Bedarf `-SignToolPath` verfügbar.
+`installer/Publish-Release.ps1` builds from a pushed stable tag using the update key. It publishes the GitHub draft after verifying upload checksums. Supply release notes with `-NotesPath`. Optional Authenticode signing is available with `-SigningCertificateThumbprint` and `-SignToolPath`.
 
-[Abnahme auf Windows 11](installer/ABNAHME.md)
+[Windows 11 acceptance testing](installer/ACCEPTANCE.md)

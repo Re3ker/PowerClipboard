@@ -24,6 +24,7 @@ internal sealed record Settings
     public MenuPosition Position { get; init; }
     public Shortcut Hotkey { get; init; } = Shortcut.WinV;
     public bool OverrideHotkey { get; init; }
+    public string Language { get; init; } = "en";
 
     internal bool Includes(ClipKind kind) => kind switch
     {
@@ -50,7 +51,8 @@ internal sealed record Settings
                 {
                     HistoryLimit = Math.Clamp(value.HistoryLimit, 1, MaxLimit),
                     Position = Enum.IsDefined(value.Position) ? value.Position : MenuPosition.Caret,
-                    Hotkey = value.Hotkey.IsSupported ? value.Hotkey : Shortcut.WinV
+                    Hotkey = value.Hotkey.IsSupported ? value.Hotkey : Shortcut.WinV,
+                    Language = value.Language == "de" ? "de" : "en"
                 };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
@@ -88,9 +90,9 @@ internal sealed record Settings
         using var key = Registry.CurrentUser.CreateSubKey(RunPath);
         if (enabled)
         {
-            var executable = Environment.ProcessPath ?? throw new IOException("Der Anwendungspfad fehlt.");
+            var executable = Environment.ProcessPath ?? throw new IOException(Localizer.Get("MissingAppPath"));
             if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-                throw new IOException("Autostart benötigt die PowerClipboard.exe.");
+                throw new IOException(Localizer.Get("AutoStartRequiresExe"));
             key.SetValue(RunName, $"\"{executable}\"");
         }
         else

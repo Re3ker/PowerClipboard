@@ -52,7 +52,9 @@ if ((Get-Item -LiteralPath $assets[4]).Length -ne 64) {
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($assets[2])
 try {
-    if ($archive.Entries | Where-Object Name -eq 'ABNAHME.md') { throw 'Internal QA notes found in the portable package.' }
+    if ($archive.Entries | Where-Object { $_.Name -in 'ACCEPTANCE.md', 'ABNAHME.md' }) {
+        throw 'Internal QA notes found in the portable package.'
+    }
 } finally { $archive.Dispose() }
 
 gh release create $tag @assets --repo $repo --verify-tag --draft --title "PowerClipboard $Version" --notes-file $notes

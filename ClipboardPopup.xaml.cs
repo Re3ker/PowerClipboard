@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Markup;
 using System.Windows.Threading;
 
 namespace PowerClipboard;
@@ -43,10 +44,11 @@ public partial class ClipboardPopup : Window
         SourceWindow = sourceWindow;
         KeepOpen = keepOpen;
         InitializeComponent();
+        Language = XmlLanguage.GetLanguage(Localizer.Current.Code);
         if (KeepOpen)
             DragHandle.Cursor = Cursors.SizeAll;
         ShortcutLabel.Text = shortcut;
-        ShortcutLabel.ToolTip = $"{shortcut} erneut drücken, um die Suche zu fokussieren.";
+        ShortcutLabel.ToolTip = Localizer.Format("RefocusSearch", shortcut);
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -121,7 +123,7 @@ public partial class ClipboardPopup : Window
 
         searchExpanded = expanded;
         SearchBox.IsHitTestVisible = expanded;
-        var label = expanded ? "Suche schließen" : "Suche öffnen";
+        var label = expanded ? Localizer.Get("CloseSearch") : Localizer.Get("OpenSearch");
         System.Windows.Automation.AutomationProperties.SetName(SearchToggle, label);
         SearchToggle.ToolTip = label;
         if (expanded)
@@ -276,11 +278,12 @@ public partial class ClipboardPopup : Window
         Entries.ItemsSource = filtered;
         Entries.SelectedIndex = filtered.Length == 0 ? -1 : 0;
         EmptyState.Text = query.Length > 0
-            ? "Keine Einträge für diese Suche"
-            : "Der Verlauf ist leer. Kopiere etwas, um es hier zu sehen.";
+            ? Localizer.Get("NoSearchResults")
+            : Localizer.Get("EmptyHistory");
         EmptyState.Visibility = filtered.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EntryCount.Foreground = (Brush)FindResource("Muted");
-        EntryCount.Text = !canSelect ? "Auswahlaktionen deaktiviert" : filtered.Length == 1 ? "1 Eintrag" : $"{filtered.Length} Einträge";
+        EntryCount.Text = !canSelect ? Localizer.Get("SelectionDisabled") :
+            filtered.Length == 1 ? Localizer.Get("OneEntry") : Localizer.Format("EntryCount", filtered.Length);
         UpdateMarkControls();
     }
 
@@ -296,7 +299,9 @@ public partial class ClipboardPopup : Window
     {
         int count = MarkScopeCount;
         MarkAll.IsEnabled = count > 0;
-        MarkAll.ToolTip = Search.Text.Trim().Length == 0 ? "Alle Einträge markieren" : "Alle Suchtreffer markieren";
+        string label = Localizer.Get(Search.Text.Trim().Length == 0 ? "MarkAll" : "MarkSearchResults");
+        MarkAll.ToolTip = label;
+        System.Windows.Automation.AutomationProperties.SetName(MarkAll, label);
         MarkAll.IsChecked = marked.Count == 0 ? false : marked.Count == count ? true : null;
         ClearMarked.IsEnabled = marked.Count > 0;
     }
@@ -422,9 +427,14 @@ public partial class ClipboardPopup : Window
         };
         public BitmapSource? Image => image.Value;
         public bool HasImage => entry.Kind == ClipKind.Image && Image is not null;
-        public string TimeLabel => entry.Time.ToLocalTime().Date == DateTime.Today
-            ? entry.Time.ToLocalTime().ToString("HH:mm")
-            : entry.Time.ToLocalTime().ToString("dd.MM. HH:mm");
+        public string TimeLabel
+        {
+            get
+            {
+                var local = entry.Time.ToLocalTime();
+                return local.ToString(local.Date == DateTime.Today ? "t" : "g", Localizer.Current.Culture);
+            }
+        }
         public string Preview => entry.Text.Length <= 280 ? entry.Text.Trim() : entry.Text[..280].Trim() + "…";
     }
 }

@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>PowerClipboard</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PublishSingleFile>true</PublishSingleFile>
@@ -10,6 +11,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../UpdateTrust.cs" Link="UpdateTrust.cs" />
+    <Compile Include="../Localizer.cs" Link="Localizer.cs" />
+    <EmbeddedResource Include="../Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)" />
     <AssemblyMetadata Include="UpdatePublicKey" Value="$(UpdatePublicKey)" />
   </ItemGroup>
 </Project>

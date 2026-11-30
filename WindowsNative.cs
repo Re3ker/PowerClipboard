@@ -26,9 +26,9 @@ internal readonly record struct Shortcut(Modifiers Modifiers, uint Key)
     internal string Label => string.Join(" + ", new[]
     {
         Modifiers.HasFlag(Modifiers.Windows) ? "Win" : "",
-        Modifiers.HasFlag(Modifiers.Control) ? "Strg" : "",
+        Modifiers.HasFlag(Modifiers.Control) ? Localizer.Get("Control") : "",
         Modifiers.HasFlag(Modifiers.Alt) ? "Alt" : "",
-        Modifiers.HasFlag(Modifiers.Shift) ? "Umschalt" : "",
+        Modifiers.HasFlag(Modifiers.Shift) ? Localizer.Get("Shift") : "",
         Key is >= 0x70 and <= 0x7A ? $"F{Key - 0x6F}" : ((char)Key).ToString()
     }.Where(part => part.Length > 0));
 }

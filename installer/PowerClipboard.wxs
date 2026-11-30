@@ -15,7 +15,7 @@
         <SetProperty Id="INSTALLFOLDER" Value="[SAVEDINSTALLFOLDER]" Before="CostFinalize" Sequence="both"
                      Condition="SAVEDINSTALLFOLDER AND NOT INSTALLFOLDER"/>
         <Launch Condition="Installed OR (MsiNTProductType = 1 AND ACTUALWINDOWSBUILD &gt;= 22000)"
-                Message="PowerClipboard benötigt Windows 11."/>
+                Message="PowerClipboard requires Windows 11."/>
         <Icon Id="PowerClipboardIcon" SourceFile="$(ProjectRoot)\Assets\PowerClipboard.ico"/>
         <Property Id="ARPPRODUCTICON" Value="PowerClipboardIcon"/>
 
