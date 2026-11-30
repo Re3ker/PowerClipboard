@@ -17,7 +17,8 @@ public partial class ClipboardPopup : Window
     private readonly bool canSelect;
     private readonly Action showSettings;
     private readonly HashSet<ClipEntry> marked = new(ReferenceEqualityComparer.Instance);
-    private readonly DispatcherTimer scrollAnimation = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+    private bool scrolling;
+    private TimeSpan? lastScrollFrame;
     private ScrollViewer? historyScroll;
     private ScrollBar? historyBar;
     private double scrollTarget;
@@ -46,7 +47,6 @@ public partial class ClipboardPopup : Window
             DragHandle.Cursor = Cursors.SizeAll;
         ShortcutLabel.Text = shortcut;
         ShortcutLabel.ToolTip = $"{shortcut} erneut drücken, um die Suche zu fokussieren.";
-        scrollAnimation.Tick += AnimateScroll;
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -74,7 +74,7 @@ public partial class ClipboardPopup : Window
         history.Changed += Refresh;
         Closed += (_, _) =>
         {
-            scrollAnimation.Stop();
+            StopScroll();
             dismissal?.Dispose();
             history.Changed -= Refresh;
         };
@@ -195,7 +195,7 @@ public partial class ClipboardPopup : Window
     private void CancelEntryPress()
     {
         pressedRow = null;
-        scrollAnimation.Stop();
+        StopScroll();
     }
 
     private void OnEntriesWheel(object sender, MouseWheelEventArgs e)
@@ -208,19 +208,29 @@ public partial class ClipboardPopup : Window
         const double pixelsPerLine = 26;
         int lines = System.Windows.Forms.SystemInformation.MouseWheelScrollLines;
         double distance = lines < 0 ? viewer.ViewportHeight : lines * pixelsPerLine;
-        double offset = scrollAnimation.IsEnabled ? scrollTarget : viewer.VerticalOffset;
+        double offset = scrolling ? scrollTarget : viewer.VerticalOffset;
         scrollTarget = Math.Clamp(offset - e.Delta / wheelNotch * distance, 0, viewer.ScrollableHeight);
-        scrollAnimation.Start();
+        if (!scrolling && scrollTarget != viewer.VerticalOffset)
+        {
+            scrolling = true;
+            CompositionTarget.Rendering += AnimateScroll;
+        }
         e.Handled = true;
     }
 
     private void AnimateScroll(object? sender, EventArgs e)
     {
-        if (historyScroll is not { } viewer)
+        if (!scrolling || historyScroll is not { } viewer)
         {
-            scrollAnimation.Stop();
+            StopScroll();
             return;
         }
+
+        var frame = ((RenderingEventArgs)e).RenderingTime;
+        double milliseconds = lastScrollFrame is { } previous ? (frame - previous).TotalMilliseconds : 16;
+        if (milliseconds <= 0)
+            return;
+        lastScrollFrame = frame;
 
         double target = Math.Min(scrollTarget, viewer.ScrollableHeight);
         double offset = viewer.VerticalOffset;
@@ -228,12 +238,23 @@ public partial class ClipboardPopup : Window
         if (Math.Abs(remaining) <= 1)
         {
             viewer.ScrollToVerticalOffset(target);
-            scrollAnimation.Stop();
+            StopScroll();
         }
         else
         {
-            viewer.ScrollToVerticalOffset(offset + remaining * .34);
+            // Keep the same easing over elapsed time at different refresh rates.
+            double progress = 1 - Math.Pow(.66, milliseconds / 16);
+            viewer.ScrollToVerticalOffset(offset + remaining * progress);
         }
+    }
+
+    private void StopScroll()
+    {
+        if (!scrolling)
+            return;
+        CompositionTarget.Rendering -= AnimateScroll;
+        scrolling = false;
+        lastScrollFrame = null;
     }
 
     internal void ShowError(string message)
@@ -244,7 +265,7 @@ public partial class ClipboardPopup : Window
 
     private void Refresh()
     {
-        scrollAnimation.Stop();
+        StopScroll();
         pressedRow = null;
         var query = Search.Text.Trim();
         SearchPlaceholder.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -308,7 +329,7 @@ public partial class ClipboardPopup : Window
 
     private void OnKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        scrollAnimation.Stop();
+        StopScroll();
         if (e.Key == Key.Escape) { Close(); e.Handled = true; }
         else if (e.Key is Key.Up or Key.Down && Search.IsKeyboardFocusWithin && Entries.Items.Count > 0)
         {
@@ -331,7 +352,7 @@ public partial class ClipboardPopup : Window
 
     private void OnEntriesPointerDown(object sender, MouseButtonEventArgs e)
     {
-        scrollAnimation.Stop();
+        StopScroll();
         pressedRow = null;
         var source = e.OriginalSource as DependencyObject;
         for (var element = source; element is Visual && element is not ListBoxItem; element = VisualTreeHelper.GetParent(element))
