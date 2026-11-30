@@ -7,7 +7,9 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        if (args is not [var processId, var package, var hash] || !int.TryParse(processId, out int pid))
+        if (args is not [var processId, var package, var versionText, var hash, var signatureText] ||
+            !int.TryParse(processId, out int pid) || !Version.TryParse(versionText, out var version) ||
+            version <= UpdateServiceVersion())
             return 1;
 
         string? installed = InstalledExecutable();
@@ -37,7 +39,7 @@ internal static class Program
 
             // Allow Windows Installer to read the verified package while preventing replacement.
             using var readLock = File.OpenRead(stagedPackage);
-            await UpdateTrust.CheckPackage(stagedPackage, hash);
+            await UpdateTrust.CheckPackage(stagedPackage, version, hash, Convert.FromBase64String(signatureText));
             var command = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe"))
             {
                 UseShellExecute = false
@@ -62,7 +64,8 @@ internal static class Program
             return 0;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException
-            or System.ComponentModel.Win32Exception or OperationCanceledException or System.Security.Cryptography.CryptographicException)
+            or System.ComponentModel.Win32Exception or OperationCanceledException or FormatException
+            or System.Security.Cryptography.CryptographicException)
         {
             if (canRestart && installed is not null && File.Exists(installed))
             {
@@ -74,9 +77,12 @@ internal static class Program
         }
     }
 
+    private static Version UpdateServiceVersion() =>
+        Version.Parse(typeof(Program).Assembly.GetName().Version!.ToString(3));
+
     private static string? InstalledExecutable()
     {
-        using var key = Registry.CurrentUser.OpenSubKey(@"SoftwarePowerClipboardInstaller");
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\PowerClipboard\Installer");
         return key?.GetValue("InstallFolder") is string folder && Path.IsPathFullyQualified(folder)
             ? Path.Combine(folder, "PowerClipboard.exe") : null;
     }

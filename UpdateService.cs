@@ -7,10 +7,12 @@ using Microsoft.Win32;
 
 namespace PowerClipboard;
 
-internal sealed record AvailableUpdate(Version Version, string Notes, string? MsiHash, long MsiSize, bool HasZip)
+internal sealed record AvailableUpdate(Version Version, string Notes, string? MsiHash, long MsiSize, bool HasZip,
+    bool HasSignature)
 {
     private string Root => $"https://github.com/Re3ker/PowerClipboard/releases/download/v{Version}";
     internal string SetupUrl => $"{Root}/PowerClipboard-{Version}-Setup-x64.msi";
+    internal string SignatureUrl => $"{SetupUrl}.sig";
     internal string ZipUrl => $"{Root}/PowerClipboard-{Version}-win-x64.zip";
     internal string ReleaseUrl => $"https://github.com/Re3ker/PowerClipboard/releases/tag/v{Version}";
 }
@@ -35,7 +37,7 @@ internal sealed class UpdateService
     {
         get
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"SoftwarePowerClipboardInstaller");
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\PowerClipboard\Installer");
             return key?.GetValue("InstallFolder") is string folder && Path.IsPathFullyQualified(folder) &&
                 string.Equals(Path.GetFullPath(Path.Combine(folder, "PowerClipboard.exe")),
                     Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) &&
@@ -88,6 +90,7 @@ internal sealed class UpdateService
         string? hash = null;
         long size = 0;
         bool hasZip = false;
+        bool hasSignature = false;
         foreach (var asset in release.GetProperty("assets").EnumerateArray())
         {
             if (asset.GetProperty("state").GetString() != "uploaded")
@@ -106,15 +109,20 @@ internal sealed class UpdateService
                 case var name when name == $"PowerClipboard-{version}-win-x64.zip":
                     hasZip = true;
                     break;
+                case var name when name == $"PowerClipboard-{version}-Setup-x64.msi.sig":
+                    hasSignature = asset.GetProperty("size").GetInt64() == UpdateTrust.SignatureSize;
+                    break;
             }
         }
         var notes = release.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
-        return new AvailableUpdate(version, notes.Length > 1800 ? notes[..1800] + "…" : notes, hash, size, hasZip);
+        return new AvailableUpdate(version, notes.Length > 1800 ? notes[..1800] + "…" : notes, hash, size, hasZip,
+            hasSignature);
     }
 
     internal static async Task StartInstallation(AvailableUpdate release, CancellationToken token)
     {
-        if (!IsInstalled || !UpdateTrust.HasPublisher || release.MsiHash is null || release.Version <= CurrentVersion)
+        if (!IsInstalled || !UpdateTrust.HasPublisher || !release.HasSignature ||
+            release.MsiHash is null || release.Version <= CurrentVersion)
             throw new InvalidOperationException("Dieses Setup kann nicht direkt installiert werden.");
         if (Interlocked.Exchange(ref installing, 1) != 0)
             throw new InvalidOperationException("Ein Update wird bereits vorbereitet.");
@@ -128,6 +136,7 @@ internal sealed class UpdateService
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromMinutes(10));
             var download = timeout.Token;
+            byte[] signature = await DownloadSignature(release.SignatureUrl, download).ConfigureAwait(false);
             using var response = await Client.GetAsync(release.SetupUrl, HttpCompletionOption.ResponseHeadersRead, download)
                 .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
@@ -147,13 +156,15 @@ internal sealed class UpdateService
                 if (file.Length != release.MsiSize)
                     throw new InvalidDataException("Das Setup wurde unvollständig heruntergeladen.");
             }
-            await UpdateTrust.CheckPackage(msi, release.MsiHash, token).ConfigureAwait(false);
+            await UpdateTrust.CheckPackage(msi, release.Version, release.MsiHash, signature, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             File.Copy(Path.Combine(AppContext.BaseDirectory, "PowerClipboard.Update.exe"), helper);
             var command = new ProcessStartInfo(helper) { UseShellExecute = false };
             command.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             command.ArgumentList.Add(msi);
+            command.ArgumentList.Add(release.Version.ToString());
             command.ArgumentList.Add(release.MsiHash);
+            command.ArgumentList.Add(Convert.ToBase64String(signature));
             using var process = Process.Start(command) ?? throw new InvalidOperationException("Der Update-Helfer konnte nicht starten.");
         }
         catch
@@ -167,6 +178,19 @@ internal sealed class UpdateService
             }
             throw;
         }
+    }
+
+    private static async Task<byte[]> DownloadSignature(string url, CancellationToken token)
+    {
+        using var response = await Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        var payload = new byte[UpdateTrust.SignatureSize + 1];
+        if (await stream.ReadAtLeastAsync(payload, payload.Length, false, token)
+            .ConfigureAwait(false) != UpdateTrust.SignatureSize)
+            throw new InvalidDataException("Die Update-Signatur hat eine ungültige Länge.");
+        return payload[..UpdateTrust.SignatureSize];
     }
 
     private static CheckState Load()

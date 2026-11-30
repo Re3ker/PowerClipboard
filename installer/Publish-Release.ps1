@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)]
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
-    [Parameter(Mandatory)]
+    [ValidateNotNullOrEmpty()]
+    [string]$UpdateSigningKeyName = 'PowerClipboard Release Updates',
     [ValidatePattern('^[a-fA-F0-9]{40}$')]
     [string]$SigningCertificateThumbprint,
     [Parameter(Mandatory)]
@@ -31,6 +32,7 @@ if ($LASTEXITCODE -ne 0 -or !($remote | Where-Object { ($_ -split '\s+')[0] -eq 
 
 $buildOptions = @{
     Version = $Version
+    UpdateSigningKeyName = $UpdateSigningKeyName
     SigningCertificateThumbprint = $SigningCertificateThumbprint
     WixPath = $WixPath
     SignToolPath = $SignToolPath
@@ -41,10 +43,9 @@ $buildOptions = @{
 $folder = Join-Path $root 'artifacts/release'
 $msi = "PowerClipboard-$Version-Setup-x64.msi"
 $zip = "PowerClipboard-$Version-win-x64.zip"
-$assets = @($msi, "$msi.sha256", $zip, "$zip.sha256") | ForEach-Object { Join-Path $folder $_ }
-$signature = Get-AuthenticodeSignature -LiteralPath $assets[0]
-if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $SigningCertificateThumbprint) {
-    throw 'The MSI has no valid signature from the configured publisher.'
+$assets = @($msi, "$msi.sha256", $zip, "$zip.sha256", "$msi.sig") | ForEach-Object { Join-Path $folder $_ }
+if ((Get-Item -LiteralPath $assets[4]).Length -ne 64) {
+    throw 'The MSI update signature is missing or malformed.'
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($assets[2])

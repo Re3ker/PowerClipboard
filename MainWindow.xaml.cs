@@ -40,7 +40,7 @@ public partial class MainWindow : Window
         ShowUpdate(app.Updates.CachedUpdate, checkedNow: false);
     }
 
-    private bool CanApplyUpdate => availableUpdate?.MsiHash is not null &&
+    private bool CanApplyUpdate => availableUpdate is { MsiHash: not null, HasSignature: true } &&
         UpdateService.IsInstalled && UpdateTrust.HasPublisher;
 
     internal void ShowUpdate(AvailableUpdate? update, bool checkedNow)

@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../UpdateTrust.cs" Link="UpdateTrust.cs" />
-    <AssemblyMetadata Include="UpdateSignerSha256" Value="$(UpdateSignerSha256)" />
+    <AssemblyMetadata Include="UpdatePublicKey" Value="$(UpdatePublicKey)" />
   </ItemGroup>
 </Project>

@@ -6,6 +6,8 @@ param(
 
     [string]$WixPath,
 
+    [string]$UpdateSigningKeyName,
+
     [ValidatePattern('^[a-fA-F0-9]{40}$')]
     [string]$SigningCertificateThumbprint,
 
@@ -34,11 +36,23 @@ if (-not (Test-Path -LiteralPath $WixPath -PathType Leaf)) {
 }
 $WixPath = (Resolve-Path -LiteralPath $WixPath).Path
 
-$signerHash = ''
+$updatePublicKey = ''
+if ($UpdateSigningKeyName) {
+    $key = [Security.Cryptography.CngKey]::Open($UpdateSigningKeyName,
+        [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider)
+    try {
+        if ($key.Algorithm -ne [Security.Cryptography.CngAlgorithm]::ECDsaP256) {
+            throw 'The update signing key must use ECDSA P-256.'
+        }
+        $signer = [Security.Cryptography.ECDsaCng]::new($key)
+        try { $updatePublicKey = [Convert]::ToBase64String($signer.ExportSubjectPublicKeyInfo()) }
+        finally { $signer.Dispose() }
+    } finally { $key.Dispose() }
+}
+
 if ($SigningCertificateThumbprint) {
     $certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$SigningCertificateThumbprint"
     if (!$certificate.HasPrivateKey) { throw 'The signing certificate has no private key.' }
-    $signerHash = $certificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
     if (!$SignToolPath) { $SignToolPath = (Get-Command signtool.exe -CommandType Application).Source }
     $SignToolPath = (Resolve-Path -LiteralPath $SignToolPath).Path
 }
@@ -57,7 +71,7 @@ New-Item -ItemType Directory -Path $publish, $output -Force | Out-Null
 $publishArgs = @(
     'publish', (Join-Path $root 'PowerClipboard.csproj'), '-c', 'Release',
     '-r', 'win-x64', '--self-contained', 'true', '--output', $publish,
-    "-p:OutputPath=$publish-build", "-p:Version=$Version", "-p:UpdateSignerSha256=$signerHash",
+    "-p:OutputPath=$publish-build", "-p:Version=$Version", "-p:UpdatePublicKey=$updatePublicKey",
     '-p:DebugType=None', '-p:DebugSymbols=false'
 )
 if ($RuntimeVersion) { $publishArgs += "-p:RuntimeFrameworkVersion=$RuntimeVersion" }
@@ -69,7 +83,7 @@ $helperArgs = @(
     'publish', (Join-Path $root 'updater/PowerClipboard.Update.csproj'), '-c', 'Release',
     '-r', 'win-x64', '--self-contained', 'true', '--output', $helper,
     "-p:OutputPath=$helper-build", "-p:Version=$Version", "-p:RuntimeFrameworkVersion=$RuntimeVersion",
-    "-p:UpdateSignerSha256=$signerHash", '-p:DebugType=None', '-p:DebugSymbols=false'
+    "-p:UpdatePublicKey=$updatePublicKey", '-p:DebugType=None', '-p:DebugSymbols=false'
 )
 & dotnet @helperArgs
 if ($LASTEXITCODE -ne 0) { throw "Update helper publish failed ($LASTEXITCODE)." }
@@ -171,6 +185,25 @@ $installer = Join-Path $output "PowerClipboard-$Version-Setup-x64.msi"
 if ($LASTEXITCODE -ne 0) { throw "WiX build failed ($LASTEXITCODE)." }
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Installer was not created.' }
 Sign-PackageFile $installer
+if ($UpdateSigningKeyName) {
+    $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+    $statement = [Text.Encoding]::ASCII.GetBytes("PowerClipboard-Update/v1`n$(Split-Path -Leaf $installer)`n$hash`n")
+    $key = [Security.Cryptography.CngKey]::Open($UpdateSigningKeyName,
+        [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider)
+    try {
+        $signer = [Security.Cryptography.ECDsaCng]::new($key)
+        try {
+            if ([Convert]::ToBase64String($signer.ExportSubjectPublicKeyInfo()) -cne $updatePublicKey) {
+                throw 'The update signing key changed during the build.'
+            }
+            $signature = $signer.SignData($statement, [Security.Cryptography.HashAlgorithmName]::SHA256)
+            [IO.File]::WriteAllBytes("$installer.sig", $signature)
+        } finally { $signer.Dispose() }
+    } finally { $key.Dispose() }
+    Write-Output "$installer.sig"
+} elseif (Test-Path -LiteralPath "$installer.sig" -PathType Leaf) {
+    Remove-Item -LiteralPath "$installer.sig"
+}
 [IO.File]::Move($archive, $portable, $true)
 foreach ($file in $installer, $portable) {
     $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()

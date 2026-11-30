@@ -32,7 +32,7 @@ Mit **Lokal speichern** schreibt PowerClipboard den Verlauf unverschlüsselt in 
 
 ## Updates
 
-PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort auslösen. Installierte Ausgaben mit konfigurierter Herausgebersignatur bieten das direkte MSI-Upgrade an. Die portable Ausgabe öffnet den Download des neuen ZIPs.
+PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort auslösen. Installierte Ausgaben mit eingebautem öffentlichem Update-Schlüssel bieten ein direktes MSI-Upgrade an, wenn der Release eine passende `.msi.sig` enthält. Vor dem Start des Setups prüfen die App und der Update-Helfer die Signatur und den SHA-256-Hash des MSI. Die portable Ausgabe öffnet den Download des neuen ZIPs.
 
 ## Setup und portables ZIP bauen
 
@@ -45,8 +45,8 @@ dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
 
 Für eine vorhandene WiX-Installation kannst du `-WixPath` angeben. Mit `-RuntimeVersion` legst du die .NET-10-Patchversion fest. Unter `artifacts\release` liegen Setup, portables ZIP und beide SHA-256-Prüfsummen. Die Hinweise der mitgelieferten .NET-Pakete liegen unter `Licenses`.
 
-Für einen stabilen Release übergib den Fingerabdruck des Code-Signing-Zertifikats aus dem eigenen Windows-Zertifikatspeicher mit `-SigningCertificateThumbprint` und bei Bedarf den Pfad zu SignTool mit `-SignToolPath`. Der Build signiert Setup, App und Update-Helfer und bindet den SHA-256-Fingerabdruck des Herausgebers an die Update-Prüfung. Bei einem Wechsel des Signaturzertifikats muss eine vertrauenswürdige Übergangsversion oder ein manuelles Setup für bestehende Installationen bereitstehen.
+Für direkte Updates genügt ein kostenloser, eigener Update-Schlüssel. Lege ihn einmal mit `.\installer\New-UpdateSigningKey.ps1` an. Windows speichert den privaten Schlüssel für das aktuelle Benutzerkonto. Für einen lokalen Build mit Update-Signatur übergib `-UpdateSigningKeyName 'PowerClipboard Release Updates'`. Verwende für Folgereleases denselben Schlüssel. Bei Verlust des Windows-Profils oder einem Schlüsselwechsel benötigen bestehende Nutzer einmal ein manuelles Setup.
 
-`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag, prüft Signatur und Paketinhalt und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Der Aufruf benötigt zusätzlich den Pfad zu den Release-Notizen über `-NotesPath`.
+`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag mit diesem Schlüssel und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Über `-NotesPath` gibst du die Release-Notizen an. Windows bewertet das Setup weiterhin nach seinen eigenen Richtlinien. Microsoft Defender SmartScreen kann beim Öffnen warnen und Smart App Control kann es blockieren. Authenticode-Signierung bleibt über `-SigningCertificateThumbprint` und bei Bedarf `-SignToolPath` verfügbar.
 
 [Abnahme auf Windows 11](installer/ABNAHME.md)
