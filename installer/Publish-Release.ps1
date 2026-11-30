@@ -33,10 +33,12 @@ if ($LASTEXITCODE -ne 0 -or !($remote | Where-Object { ($_ -split '\s+')[0] -eq 
 $buildOptions = @{
     Version = $Version
     UpdateSigningKeyName = $UpdateSigningKeyName
-    SigningCertificateThumbprint = $SigningCertificateThumbprint
     WixPath = $WixPath
     SignToolPath = $SignToolPath
     RuntimeVersion = $RuntimeVersion
+}
+if ($SigningCertificateThumbprint) {
+    $buildOptions.SigningCertificateThumbprint = $SigningCertificateThumbprint
 }
 & (Join-Path $PSScriptRoot 'Build-Installer.ps1') @buildOptions
 
