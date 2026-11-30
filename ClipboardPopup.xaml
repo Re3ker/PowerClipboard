@@ -7,6 +7,58 @@
         FontSize="13" FontFamily="Segoe UI">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibilityOf"/>
+        <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ToolbarCheckBox" TargetType="CheckBox">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Square" Width="16" Height="16" CornerRadius="4"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Background="{StaticResource Field}" BorderBrush="{StaticResource HoverLine}" BorderThickness="1">
+                                <Grid>
+                                    <Path x:Name="Checkmark" Data="M0,3 L2.5,5.5 L7,0" Width="9" Height="8" Stretch="Uniform"
+                                          Stroke="{StaticResource Accent}" StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                    <Border x:Name="PartialMark" Width="7" Height="1.5" CornerRadius=".75"
+                                            Background="{StaticResource Accent}" HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Square" Property="Background" Value="#382B4A"/>
+                                <Setter TargetName="Checkmark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="{x:Null}">
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="PartialMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource FocusLine}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Square" Property="Opacity" Value=".45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <LinearGradientBrush x:Key="MarkHoverSurface" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#382733" Offset="0"/>
             <GradientStop Color="#29212D" Offset="1"/>
@@ -99,59 +151,51 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource SurfaceEdge}" BorderThickness="1"
-                    Padding="11,9" Margin="10,10,10,0" CornerRadius="12">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Padding="8,5" MinHeight="30"
-                                Margin="0,0,6,0"
-                                AutomationProperties.Name="Einstellungen" ToolTip="Einstellungen" Click="OpenSettings"/>
-                        <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" Padding="8,5" MinHeight="30"
-                                AutomationProperties.Name="Schließen" ToolTip="Schließen" Click="CloseMenu"/>
-                    </StackPanel>
-                    <DockPanel x:Name="DragHandle" Background="Transparent" PreviewMouseLeftButtonDown="BeginHeaderDrag">
-                        <Image DockPanel.Dock="Left" Width="35" Height="35" Margin="0,0,10,0" Source="{StaticResource BrandIcon}"/>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Zwischenablage" FontSize="18" FontWeight="SemiBold"/>
-                            <TextBlock Text="PowerClipboard" Foreground="{StaticResource Muted}" FontSize="11"/>
-                        </StackPanel>
-                    </DockPanel>
-                </DockPanel>
-            </Border>
-            <Border x:Name="SearchBox" Grid.Row="1" Background="{StaticResource ControlSurface}"
-                    BorderBrush="{StaticResource Line}" BorderThickness="1"
-                    CornerRadius="10" Margin="13,11,13,9" PreviewMouseLeftButtonDown="FocusSearchOnClick">
-                <Grid>
-                    <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Accent}"
-                               VerticalAlignment="Center" Margin="10,0,0,0"/>
-                    <TextBlock x:Name="SearchPlaceholder" Text="Verlauf durchsuchen" Foreground="{StaticResource Muted}"
-                               IsHitTestVisible="False" VerticalAlignment="Center" Margin="33,0,10,0"/>
-                    <TextBox x:Name="Search" AutomationProperties.Name="Verlauf durchsuchen" Background="Transparent"
-                             Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}" SelectionBrush="{StaticResource TextSelection}"
-                             BorderThickness="0" Margin="30,0,4,0" Padding="3,8" TextChanged="SearchChanged"/>
-                </Grid>
-            </Border>
-            <DockPanel Grid.Row="2" Margin="24,0,13,8">
-                <CheckBox x:Name="MarkAll" DockPanel.Dock="Left" VerticalAlignment="Center"
-                          AutomationProperties.Name="Alle Einträge markieren" ToolTip="Alle Einträge markieren"
-                          IsEnabled="False" Click="ToggleAllMarks">
-                    <CheckBox.LayoutTransform>
-                        <ScaleTransform ScaleX="1.23" ScaleY="1.23"/>
-                    </CheckBox.LayoutTransform>
-                </CheckBox>
-                <Button x:Name="ClearMarked" DockPanel.Dock="Right" Content="&#xE74D;"
-                        FontFamily="Segoe MDL2 Assets" FontSize="14" Width="32" Height="28" MinHeight="0"
-                        HorizontalContentAlignment="Center" Padding="0" IsEnabled="False" Click="DeleteMarked"
-                        AutomationProperties.Name="Markierte Verlaufseinträge löschen"
-                        ToolTip="Markierte Verlaufseinträge löschen"/>
-                <Grid/>
-            </DockPanel>
-            <Grid Grid.Row="3" Margin="13,0,13,0">
+            <Grid Margin="13,10,13,9">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="DragHandle" Grid.ColumnSpan="3" Background="Transparent"
+                        PreviewMouseLeftButtonDown="BeginHeaderDrag"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="MarkAll" Style="{StaticResource ToolbarCheckBox}" Margin="3,0,7,0"
+                              AutomationProperties.Name="Alle Einträge markieren" ToolTip="Alle Einträge markieren"
+                              IsEnabled="False" Click="ToggleAllMarks"/>
+                    <Button x:Name="ClearMarked" Style="{StaticResource ToolbarButton}" Content="&#xE74D;"
+                            IsEnabled="False" Click="DeleteMarked" AutomationProperties.Name="Markierte Verlaufseinträge löschen"
+                            ToolTip="Markierte Verlaufseinträge löschen"/>
+                </StackPanel>
+                <Border x:Name="SearchBox" Grid.Column="1" Margin="7,0" Background="{StaticResource ControlSurface}"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8"
+                        Visibility="Collapsed" Opacity="0" RenderTransformOrigin="1,.5"
+                        PreviewMouseLeftButtonDown="FocusSearchOnClick">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="SearchScale" ScaleX=".84"/>
+                    </Border.RenderTransform>
+                    <Grid>
+                        <TextBlock x:Name="SearchPlaceholder" Text="Verlauf durchsuchen" Foreground="{StaticResource Muted}"
+                                   IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBox x:Name="Search" AutomationProperties.Name="Verlauf durchsuchen" Background="Transparent"
+                                 Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}" SelectionBrush="{StaticResource TextSelection}"
+                                 BorderThickness="0" Padding="8,4" VerticalContentAlignment="Center" TextChanged="SearchChanged"/>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="SearchToggle" Style="{StaticResource ToolbarButton}" Content="&#xE721;" Margin="0,0,6,0"
+                            AutomationProperties.Name="Suche öffnen" ToolTip="Suche öffnen" Click="ToggleSearch"/>
+                    <Button Style="{StaticResource ToolbarButton}" Content="&#xE713;" Margin="0,0,6,0"
+                            AutomationProperties.Name="Einstellungen" ToolTip="Einstellungen" Click="OpenSettings"/>
+                    <Button Style="{StaticResource ToolbarButton}" Content="&#xE711;"
+                            AutomationProperties.Name="Schließen" ToolTip="Schließen" Click="CloseMenu"/>
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1" Margin="13,0,13,0">
                 <ListBox x:Name="Entries" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}"
                          VirtualizingPanel.ScrollUnit="Pixel"
                          VirtualizingStackPanel.VirtualizationMode="Recycling"
@@ -240,7 +284,7 @@
                 <TextBlock x:Name="EmptyState" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
                            Margin="25" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
             </Grid>
-            <Border Grid.Row="4" Padding="14,8" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Padding="14,8" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
                 <DockPanel>
                     <TextBlock x:Name="ShortcutLabel" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="11"/>
                     <TextBlock x:Name="EntryCount" Foreground="{StaticResource Muted}" FontSize="11"

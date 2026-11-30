@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -23,6 +24,7 @@ public partial class ClipboardPopup : Window
     private Row? pressedRow;
     private Point pressPosition;
     private PopupDismissal? dismissal;
+    private bool searchExpanded;
     private bool closing;
     internal event Action<ClipEntry>? EntrySelected;
     internal nint SourceWindow { get; }
@@ -93,10 +95,52 @@ public partial class ClipboardPopup : Window
                 return;
             }
         }
+        SetSearchExpanded(true);
         Search.Focus();
     }
 
     private void FocusSearchOnClick(object sender, MouseButtonEventArgs e) => FocusSearch();
+
+    private void ToggleSearch(object sender, RoutedEventArgs e)
+    {
+        if (!searchExpanded)
+        {
+            FocusSearch();
+            return;
+        }
+
+        SearchToggle.Focus();
+        Search.Clear();
+        SetSearchExpanded(false);
+    }
+
+    private void SetSearchExpanded(bool expanded)
+    {
+        if (expanded == searchExpanded)
+            return;
+
+        searchExpanded = expanded;
+        SearchBox.IsHitTestVisible = expanded;
+        var label = expanded ? "Suche schließen" : "Suche öffnen";
+        System.Windows.Automation.AutomationProperties.SetName(SearchToggle, label);
+        SearchToggle.ToolTip = label;
+        if (expanded)
+            SearchBox.Visibility = Visibility.Visible;
+
+        var duration = TimeSpan.FromMilliseconds(expanded ? 180 : 140);
+        var fade = new DoubleAnimation(expanded ? 1 : 0, duration);
+        if (!expanded)
+            fade.Completed += (_, _) =>
+            {
+                if (!searchExpanded)
+                    SearchBox.Visibility = Visibility.Collapsed;
+            };
+        SearchBox.BeginAnimation(OpacityProperty, fade);
+        SearchScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(expanded ? 1 : .84, duration)
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
+    }
 
     private nint OnWindowMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
     {
