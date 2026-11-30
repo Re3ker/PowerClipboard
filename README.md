@@ -35,7 +35,7 @@ Windows security settings determine whether opening the download displays a warn
 - **Find and delete entries.** Use the search icon to find text or file names. Mark individual entries using their icons or use the checkbox to mark every entry or search result. The trash button deletes the marked entries.
 - **Reuse content.** Select an entry to copy it or paste it directly, depending on your settings. After direct paste, the selected content stays on the clipboard. If Windows prevents direct paste, you can paste it manually in the target app.
 - **Open settings.** Double-click the system tray icon or choose **Settings** from its menu. You can also enable **Start with Windows** here.
-- **Change the display language.** In builds from `main`, choose **English** or **Deutsch** under **Settings → Windows → Language**, then select **Save**. English is the default. The settings and tray menu switch immediately, and the history opens in the chosen language.
+- **Change the display language.** Choose **English** or **Deutsch** under **Settings → Windows → Language**, then select **Save**. English is the default. The settings and tray menu switch immediately, and the history opens in the chosen language.
 
 With **At the text cursor**, the history opens near the caret when the target app reports its position to Windows. Otherwise, it opens in the bottom-right corner. The editor keeps focus until you click the search button or press the shortcut again to focus search.
 
@@ -75,7 +75,7 @@ On Windows, use the .NET 10 SDK, PowerShell 7, and WiX 6.
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
-.\installer\Build-Installer.ps1 -Version 0.1.7
+.\installer\Build-Installer.ps1 -Version 0.1.8
 ```
 
 Use `-WixPath` to point to an existing WiX installation and `-RuntimeVersion` to select the .NET 10 patch release. The setup, ZIP, and their SHA-256 checksum files are written to `artifacts\release`. The packaged .NET notices are under `Licenses`.
