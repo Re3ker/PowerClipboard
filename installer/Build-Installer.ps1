@@ -6,6 +6,11 @@ param(
 
     [string]$WixPath,
 
+    [ValidatePattern('^[a-fA-F0-9]{40}$')]
+    [string]$SigningCertificateThumbprint,
+
+    [string]$SignToolPath,
+
     [ValidatePattern('^10\.0\.\d+$')]
     [string]$RuntimeVersion = '10.0.15'
 )
@@ -29,16 +34,47 @@ if (-not (Test-Path -LiteralPath $WixPath -PathType Leaf)) {
 }
 $WixPath = (Resolve-Path -LiteralPath $WixPath).Path
 
-$publish = Join-Path $artifacts ("staging/{0}-{1}" -f $Version, [guid]::NewGuid().ToString('N'))
+$signerHash = ''
+if ($SigningCertificateThumbprint) {
+    $certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$SigningCertificateThumbprint"
+    if (!$certificate.HasPrivateKey) { throw 'The signing certificate has no private key.' }
+    $signerHash = $certificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
+    if (!$SignToolPath) { $SignToolPath = (Get-Command signtool.exe -CommandType Application).Source }
+    $SignToolPath = (Resolve-Path -LiteralPath $SignToolPath).Path
+}
+
+function Sign-PackageFile([string]$Path) {
+    if (!$SigningCertificateThumbprint) { return }
+    & $SignToolPath sign /sha1 $SigningCertificateThumbprint /fd sha256 /tr 'http://timestamp.digicert.com' /td sha256 $Path
+    if ($LASTEXITCODE -ne 0) { throw "Signing failed for $Path." }
+    & $SignToolPath verify /pa $Path
+    if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $Path." }
+}
+
+$stage = Join-Path $artifacts ("staging/{0}-{1}" -f $Version, [guid]::NewGuid().ToString('N'))
+$publish = Join-Path $stage "PowerClipboard-$Version-win-x64"
 New-Item -ItemType Directory -Path $publish, $output -Force | Out-Null
 $publishArgs = @(
     'publish', (Join-Path $root 'PowerClipboard.csproj'), '-c', 'Release',
     '-r', 'win-x64', '--self-contained', 'true', '--output', $publish,
-    "-p:OutputPath=$publish-build", "-p:Version=$Version", '-p:DebugType=None', '-p:DebugSymbols=false'
+    "-p:OutputPath=$publish-build", "-p:Version=$Version", "-p:UpdateSignerSha256=$signerHash",
+    '-p:DebugType=None', '-p:DebugSymbols=false'
 )
 if ($RuntimeVersion) { $publishArgs += "-p:RuntimeFrameworkVersion=$RuntimeVersion" }
 & dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
+
+$helper = Join-Path $stage 'helper'
+$helperArgs = @(
+    'publish', (Join-Path $root 'updater/PowerClipboard.Update.csproj'), '-c', 'Release',
+    '-r', 'win-x64', '--self-contained', 'true', '--output', $helper,
+    "-p:OutputPath=$helper-build", "-p:Version=$Version", "-p:RuntimeFrameworkVersion=$RuntimeVersion",
+    "-p:UpdateSignerSha256=$signerHash", '-p:DebugType=None', '-p:DebugSymbols=false'
+)
+& dotnet @helperArgs
+if ($LASTEXITCODE -ne 0) { throw "Update helper publish failed ($LASTEXITCODE)." }
+Sign-PackageFile (Join-Path $helper 'PowerClipboard.Update.exe')
+Sign-PackageFile (Join-Path $publish 'PowerClipboard.exe')
 
 $projectAssets = Get-Content -LiteralPath (Join-Path $root 'obj/project.assets.json') -Raw | ConvertFrom-Json
 $runtimeConfig = Get-Content -LiteralPath (Join-Path $publish 'PowerClipboard.runtimeconfig.json') -Raw | ConvertFrom-Json
@@ -64,6 +100,12 @@ foreach ($framework in $runtimeConfig.runtimeOptions.includedFrameworks) {
     }
 }
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $publish
+
+$portable = Join-Path $output "PowerClipboard-$Version-win-x64.zip"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = Join-Path $stage 'portable.zip'
+[IO.Compression.ZipFile]::CreateFromDirectory($publish, $archive, [IO.Compression.CompressionLevel]::Optimal, $true)
+Copy-Item -LiteralPath (Join-Path $helper 'PowerClipboard.Update.exe') -Destination $publish
 
 $source = Join-Path (Split-Path -Parent $publish) ((Split-Path -Leaf $publish) + '.wxs')
 $xml = [Xml.XmlWriter]::Create($source)
@@ -128,6 +170,10 @@ $installer = Join-Path $output "PowerClipboard-$Version-Setup-x64.msi"
 & $WixPath build -arch x64 -d "AppVersion=$Version" -d "ProjectRoot=$root" -o $installer (Join-Path $PSScriptRoot 'PowerClipboard.wxs') $source
 if ($LASTEXITCODE -ne 0) { throw "WiX build failed ($LASTEXITCODE)." }
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Installer was not created.' }
-$hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-Set-Content -LiteralPath "$installer.sha256" -Encoding ascii -Value "$hash  $(Split-Path -Leaf $installer)"
-Write-Output $installer
+Sign-PackageFile $installer
+[IO.File]::Move($archive, $portable, $true)
+foreach ($file in $installer, $portable) {
+    $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -LiteralPath "$file.sha256" -Encoding ascii -Value "$hash  $(Split-Path -Leaf $file)"
+    Write-Output $file
+}

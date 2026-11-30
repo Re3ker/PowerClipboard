@@ -23,6 +23,9 @@ public partial class App : Application
     private bool opening;
     private bool applyingPaste;
     private bool closing;
+    private readonly CancellationTokenSource updateLifetime = new();
+    internal UpdateService Updates { get; } = new();
+    internal CancellationToken UpdateCancellation => updateLifetime.Token;
     internal Settings Options { get; private set; } = new();
     internal string? StartupIssue { get; private set; }
 
@@ -55,6 +58,33 @@ public partial class App : Application
         catch (Win32Exception failure) { StartupIssue = $"Die Zwischenablage kann nicht überwacht werden (Windows-Fehler {failure.NativeErrorCode})."; }
         CreateTray();
         SystemEvents.SessionEnding += OnSessionEnding;
+        _ = RunUpdateChecks();
+    }
+
+    private async Task RunUpdateChecks()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromDays(1));
+        try
+        {
+            do
+            {
+                if (!Options.CheckForUpdates)
+                    continue;
+                try
+                {
+                    var update = await Updates.CheckAsync(automatic: true, UpdateCancellation);
+                    if (!closing)
+                    {
+                        settingsWindow?.ShowUpdate(update, checkedNow: false);
+                        if (update is not null)
+                            tray?.ShowBalloonTip(5000, "PowerClipboard", $"Version {update.Version} ist verfügbar.", Forms.ToolTipIcon.Info);
+                    }
+                }
+                catch (Exception error) when (UpdateService.IsCheckError(error)) { }
+            }
+            while (await timer.WaitForNextTickAsync(UpdateCancellation));
+        }
+        catch (OperationCanceledException) when (updateLifetime.IsCancellationRequested) { }
     }
 
     private void CreateTray()
@@ -68,6 +98,7 @@ public partial class App : Application
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
         trayMenu.Items.Add("Beenden", null, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()));
         tray = new Forms.NotifyIcon { Text = "PowerClipboard", Icon = trayIcon, ContextMenuStrip = trayMenu, Visible = true };
+        tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(ShowSettings);
         tray.MouseDoubleClick += (_, args) =>
         {
             if (args.Button == Forms.MouseButtons.Left)
@@ -270,6 +301,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         closing = true;
+        updateLifetime.Cancel();
         SystemEvents.SessionEnding -= OnSessionEnding;
         if (tray is not null) tray.Visible = false;
         tray?.Dispose();

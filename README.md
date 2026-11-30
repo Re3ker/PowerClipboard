@@ -30,15 +30,23 @@ Ein Klick außerhalb oder ein Wechsel des Vordergrundfensters schließt den Verl
 
 Mit **Lokal speichern** schreibt PowerClipboard den Verlauf unverschlüsselt in das Windows-Benutzerprofil. Die Einstellung ist standardmäßig aus. PowerClipboard hat keine eigene Cloud-Synchronisierung.
 
-## Installer bauen
+## Updates
+
+PowerClipboard prüft im Hintergrund stabile GitHub-Releases. In den Einstellungen kannst du die automatische Prüfung ausschalten oder eine Prüfung sofort auslösen. Installierte Ausgaben mit konfigurierter Herausgebersignatur bieten das direkte MSI-Upgrade an. Die portable Ausgabe öffnet den Download des neuen ZIPs.
+
+## Setup und portables ZIP bauen
 
 Mit dem .NET 10 SDK, PowerShell 7 und WiX 6 unter Windows ausführen:
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
-.\installer\Build-Installer.ps1 -Version 0.1.0
+.\installer\Build-Installer.ps1 -Version 0.1.7
 ```
 
-Für eine vorhandene WiX-Installation kannst du `-WixPath` angeben. Mit `-RuntimeVersion` legst du bei Bedarf eine andere .NET-10-Patchversion fest. Unter `artifacts\release` liegen das MSI und seine SHA-256-Prüfsumme. Der Installationsordner enthält unter `Licenses` die Hinweise aus den mitgelieferten .NET-Paketen.
+Für eine vorhandene WiX-Installation kannst du `-WixPath` angeben. Mit `-RuntimeVersion` legst du die .NET-10-Patchversion fest. Unter `artifacts\release` liegen Setup, portables ZIP und beide SHA-256-Prüfsummen. Die Hinweise der mitgelieferten .NET-Pakete liegen unter `Licenses`.
+
+Für einen stabilen Release übergib den Fingerabdruck des Code-Signing-Zertifikats aus dem eigenen Windows-Zertifikatspeicher mit `-SigningCertificateThumbprint` und bei Bedarf den Pfad zu SignTool mit `-SignToolPath`. Der Build signiert Setup, App und Update-Helfer und bindet den SHA-256-Fingerabdruck des Herausgebers an die Update-Prüfung. Bei einem Wechsel des Signaturzertifikats muss eine vertrauenswürdige Übergangsversion oder ein manuelles Setup für bestehende Installationen bereitstehen.
+
+`installer/Publish-Release.ps1` baut aus einem gepushten stabilen Tag, prüft Signatur und Paketinhalt und veröffentlicht den GitHub-Entwurf nach dem Abgleich der Upload-Prüfsummen. Der Aufruf benötigt zusätzlich den Pfad zu den Release-Notizen über `-NotesPath`.
 
 [Abnahme auf Windows 11](installer/ABNAHME.md)

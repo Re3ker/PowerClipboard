@@ -12,6 +12,7 @@ internal sealed record Settings
     public const int MaxLimit = 5000;
     public int HistoryLimit { get; init; } = DefaultLimit;
     public bool PersistHistory { get; init; }
+    public bool CheckForUpdates { get; init; } = true;
     public bool KeepHistoryOpen { get; init; }
     public bool CopyOnSelect { get; init; } = true;
     public bool PasteOnSelect { get; init; } = true;

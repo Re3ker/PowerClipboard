@@ -2,3 +2,8 @@ bin/
 obj/
 .vs/
 artifacts/
+.env
+.env.*
+*.pfx
+*.p12
+*.dmp

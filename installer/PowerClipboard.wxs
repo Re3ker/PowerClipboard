@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
     <Package Name="PowerClipboard" Manufacturer="PowerClipboard" Version="$(AppVersion)"
              UpgradeCode="3416ABAD-4D77-45F0-9F94-C4D8102196C9" Scope="perUser" InstallerVersion="500">
-        <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+        <MajorUpgrade Schedule="afterInstallInitialize"
                       DowngradeErrorMessage="Eine neuere Version von PowerClipboard ist bereits installiert."/>
         <MediaTemplate EmbedCab="yes"/>
         <Property Id="ACTUALWINDOWSBUILD" Secure="yes">

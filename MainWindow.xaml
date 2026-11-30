@@ -147,6 +147,19 @@
                                 <CheckBox x:Name="AutoStart" Content="Mit Windows starten" Style="{StaticResource Toggle}"/>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Updates" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="CheckForUpdates" Content="Automatisch nach Updates suchen"
+                                          Style="{StaticResource Toggle}" Margin="0,7,0,0"/>
+                                <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                                           Margin="0,7" AutomationProperties.LiveSetting="Polite"/>
+                                <Button x:Name="CheckUpdatesButton" Content="Jetzt nach Updates suchen" Click="CheckUpdates"
+                                        HorizontalAlignment="Left" Padding="9,4" MinHeight="30"/>
+                                <Button x:Name="ApplyUpdateButton" Click="ApplyUpdate" Visibility="Collapsed"
+                                        HorizontalAlignment="Left" Padding="9,4" MinHeight="30" Margin="0,7,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Grid>
             </StackPanel>

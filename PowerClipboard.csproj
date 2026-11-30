@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Version>0.1.6</Version>
+    <Version>0.1.7</Version>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets/PowerClipboard.ico</ApplicationIcon>
@@ -14,5 +14,7 @@
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
     <Resource Include="Assets/PowerClipboard.ico" />
+    <Compile Remove="updater/**/*.cs" />
+    <AssemblyMetadata Include="UpdateSignerSha256" Value="$(UpdateSignerSha256)" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -8,6 +10,7 @@ public partial class MainWindow : Window
 {
     private sealed record KeyChoice(uint Code, string Name);
     private readonly App app;
+    private AvailableUpdate? availableUpdate;
 
     internal MainWindow(App app)
     {
@@ -29,10 +32,82 @@ public partial class MainWindow : Window
         FileFormat.IsChecked = value.Files;
         OtherFormat.IsChecked = value.Other;
         AutoStart.IsChecked = Settings.IsAutoStartEnabled();
+        CheckForUpdates.IsChecked = value.CheckForUpdates;
         Position.SelectedIndex = (int)value.Position;
         ShowShortcut(value.Hotkey);
         ActiveShortcut.Text = value.Hotkey.Label;
         Status.Text = app.StartupIssue ?? "";
+        ShowUpdate(app.Updates.CachedUpdate, checkedNow: false);
+    }
+
+    private bool CanApplyUpdate => availableUpdate?.MsiHash is not null &&
+        UpdateService.IsInstalled && UpdateTrust.HasPublisher;
+
+    internal void ShowUpdate(AvailableUpdate? update, bool checkedNow)
+    {
+        availableUpdate = update;
+        var current = $"Aktuelle Version {UpdateService.CurrentVersion}.";
+        UpdateStatus.Text = update is not null ? $"{current} Version {update.Version} verfügbar." :
+            checkedNow ? $"{current} Kein neuer stabiler Release." : current;
+        ApplyUpdateButton.Visibility = update is null ? Visibility.Collapsed : Visibility.Visible;
+        ApplyUpdateButton.Content = CanApplyUpdate ? "Installieren und neu starten" :
+            !UpdateService.IsInstalled && update?.HasZip == true ? "Portables ZIP herunterladen" : "Release öffnen";
+    }
+
+    private async void CheckUpdates(object sender, RoutedEventArgs e)
+    {
+        SetUpdateBusy(true);
+        UpdateStatus.Text = "Suche nach Updates …";
+        try
+        {
+            ShowUpdate(await app.Updates.CheckAsync(automatic: false, app.UpdateCancellation), checkedNow: true);
+        }
+        catch (Exception error) when (UpdateService.IsCheckError(error))
+        {
+            UpdateStatus.Text = "GitHub konnte gerade nicht auf Updates geprüft werden.";
+        }
+        finally { SetUpdateBusy(false); }
+    }
+
+    private async void ApplyUpdate(object sender, RoutedEventArgs e)
+    {
+        if (availableUpdate is not { } update)
+            return;
+        SetUpdateBusy(true);
+        try
+        {
+            if (!CanApplyUpdate)
+            {
+                string url = !UpdateService.IsInstalled && update.HasZip ? update.ZipUrl : update.ReleaseUrl;
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+                return;
+            }
+
+            string message = $"Version {update.Version} installieren und PowerClipboard neu starten?";
+            if (!app.Options.PersistHistory)
+                message += "\n\nDer Sitzungsverlauf endet beim Neustart.";
+            if (!string.IsNullOrWhiteSpace(update.Notes))
+                message += $"\n\n{update.Notes}";
+            if (MessageBox.Show(this, message, "PowerClipboard-Update", MessageBoxButton.YesNo,
+                MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+
+            UpdateStatus.Text = "Setup wird heruntergeladen und geprüft …";
+            await UpdateService.StartInstallation(update, app.UpdateCancellation);
+            app.Shutdown();
+        }
+        catch (Exception error) when (UpdateService.IsCheckError(error) || error is UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception or System.Security.Cryptography.CryptographicException)
+        {
+            UpdateStatus.Text = error.Message;
+        }
+        finally { SetUpdateBusy(false); }
+    }
+
+    private void SetUpdateBusy(bool busy)
+    {
+        CheckUpdatesButton.IsEnabled = !busy;
+        ApplyUpdateButton.IsEnabled = !busy;
     }
 
     private void ShowShortcut(Shortcut value)
@@ -75,6 +150,7 @@ public partial class MainWindow : Window
         {
             HistoryLimit = limit,
             PersistHistory = PersistHistory.IsChecked == true,
+            CheckForUpdates = CheckForUpdates.IsChecked == true,
             KeepHistoryOpen = KeepHistoryOpen.IsChecked == true,
             CopyOnSelect = CopyOnSelect.IsChecked == true,
             PasteOnSelect = PasteOnSelect.IsChecked == true,
