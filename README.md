@@ -2,6 +2,24 @@
 
 PowerClipboard erweitert den Zwischenablageverlauf von Windows 11. Mit **Win+V** öffnest du deinen durchsuchbaren Verlauf und kannst frühere Einträge wieder kopieren oder direkt einfügen. Die App läuft im Infobereich und speichert standardmäßig bis zu 100 Einträge für die laufende Sitzung.
 
+## Vergleich mit dem Windows-Zwischenablageverlauf
+
+| Funktion | PowerClipboard | Windows-11-Zwischenablageverlauf |
+| --- | --- | --- |
+| **Verlaufslänge** | **100 Einträge** voreingestellt, bis zu **5.000** einstellbar. Zusätzlich gilt ein Gesamtlimit von 256 MiB. | 25 Einträge. Angeheftete Einträge werden beim Aufräumen übersprungen. |
+| **Verlauf durchsuchen** | Suche nach Text und Dateinamen | Keine Verlaufssuche |
+| **Nach einem Neustart** | Der vorhandene Verlauf bleibt auf Wunsch lokal gespeichert. Standardmäßig gilt er für die laufende Sitzung. | Angeheftete Einträge bleiben erhalten. |
+| **Einträge löschen** | Einzelne Einträge, eine Mehrfachauswahl, alle Suchtreffer oder den ganzen Verlauf löschen | Einzelne Einträge oder alle nicht angehefteten Einträge löschen |
+| **Aktion beim Anklicken** | Kopieren und Direkteinfügen separat einstellbar | Auswahl fügt den Eintrag direkt ein. |
+| **Tastenkürzel** | **Win+V** voreingestellt, in den Einstellungen änderbar | **Win+V** |
+| **Position des Verlaufs** | Am Textcursor, unten rechts am Bildschirmrand oder an der Maus. Auf Wunsch bleibt das Fenster offen und lässt sich verschieben. | Windows positioniert das Verlaufsfenster. |
+| **Größe je Eintrag** | Bis zu **32 MiB** an Formatdaten | Bis zu 4 MB |
+| **Formate im Verlauf** | Text, formatierte Inhalte und Bilder. Dateipfade, virtuelle Dateien und weitere kompatible Formate sind zuschaltbar. | Text, HTML und Bitmap |
+| **Bild als Datei ablegen** | Kann ein Bild aus dem Verlauf als Datei im Explorer oder auf dem Desktop anbieten. | Keine eigene Funktion zum Ablegen als Datei |
+| **Geräteübergreifende Synchronisierung** | Speicherung auf dem aktuellen Gerät | Optionale Synchronisierung von Text über ein Microsoft- oder Arbeitskonto |
+
+[Microsoft-Dokumentation zum Windows-Zwischenablageverlauf](https://support.microsoft.com/de-de/windows/apps/using-the-clipboard)
+
 ## Download
 
 Beide Pakete sind für **Windows 11 x64** und enthalten die .NET-Desktop-Laufzeit. [Aktuellen Release herunterladen](https://github.com/Re3ker/PowerClipboard/releases/latest)
