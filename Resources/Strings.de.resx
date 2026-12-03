@@ -15,7 +15,8 @@
   <data name="OnSelection" xml:space="preserve"><value>Beim Auswählen</value></data>
   <data name="CopyOnSelect" xml:space="preserve"><value>In die Zwischenablage kopieren</value></data>
   <data name="PasteOnSelect" xml:space="preserve"><value>Direkt einfügen</value></data>
-  <data name="PasteHint" xml:space="preserve"><value>Beim Direkteinfügen bleibt der ausgewählte Inhalt in der Zwischenablage.</value></data>
+  <data name="PasteHint" xml:space="preserve"><value>Schalte das Kopieren aus, damit beim Einfügen der bisherige Zwischenablageinhalt erhalten bleibt.</value></data>
+  <data name="ClipboardPreserveFailed" xml:space="preserve"><value>Der Zwischenablageinhalt konnte nicht gesichert werden. Es wurde nichts eingefügt.</value></data>
   <data name="CaptureFormats" xml:space="preserve"><value>Inhalte erfassen</value></data>
   <data name="Text" xml:space="preserve"><value>Text</value></data>
   <data name="Images" xml:space="preserve"><value>Bilder</value></data>

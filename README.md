@@ -24,7 +24,7 @@ PowerClipboard extends the Windows 11 clipboard history. Press **Win+V** to sear
 
 Both packages target **Windows 11 x64** and include the .NET Desktop Runtime. [Download the latest stable release](https://github.com/Re3ker/PowerClipboard/releases/latest)
 
-- **MSI setup** installs the app for the current Windows account and supports in-app updates.
+- **MSI setup** installs the app for the current Windows account and supports in-app updates. Interactive setup offers a desktop shortcut, selected by default. The completion screen lets you launch the app.
 - **Portable ZIP** runs after extraction. Open `PowerClipboard.exe` to start.
 
 Windows security settings determine whether opening the download displays a warning or is blocked.
@@ -33,7 +33,7 @@ Windows security settings determine whether opening the download displays a warn
 
 - **Open history.** Press **Win+V**. You can change the shortcut and menu position in settings.
 - **Find and delete entries.** Use the search icon to find text or file names. Mark individual entries using their icons or use the checkbox to mark every entry or search result. The trash button deletes the marked entries.
-- **Reuse content.** Select an entry to copy it or paste it directly, depending on your settings. After direct paste, the selected content stays on the clipboard. If Windows prevents direct paste, you can paste it manually in the target app.
+- **Reuse content.** Select an entry to copy it or paste it directly, depending on your settings. With **Copy to clipboard** off, direct paste restores the previous clipboard content. If PowerClipboard can't safely preserve that content, it leaves the clipboard unchanged and skips the paste. With copying enabled, you can paste manually if Windows prevents direct paste.
 - **Open settings.** Double-click the system tray icon or choose **Settings** from its menu. You can also enable **Start with Windows** here.
 - **Change the display language.** Choose **English** or **Deutsch** under **Settings → Windows → Language**, then select **Save**. English is the default. The settings and tray menu switch immediately, and the history opens in the chosen language.
 
@@ -75,7 +75,7 @@ On Windows, use the .NET 10 SDK, PowerShell 7, and WiX 6.
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
-.\installer\Build-Installer.ps1 -Version 0.1.8
+.\installer\Build-Installer.ps1 -Version 0.1.9
 ```
 
 Use `-WixPath` to point to an existing WiX installation and `-RuntimeVersion` to select the .NET 10 patch release. The setup, ZIP, and their SHA-256 checksum files are written to `artifacts\release`. The packaged .NET notices are under `Licenses`.

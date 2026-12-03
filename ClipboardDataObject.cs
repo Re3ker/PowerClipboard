@@ -5,7 +5,8 @@ namespace PowerClipboard;
 
 [ComVisible(true)]
 [ClassInterface(ClassInterfaceType.None)]
-internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipEntry entry) : IDataObject
+internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipEntry? entry, bool restore = false,
+    bool trackReads = false) : IDataObject
 {
     private const int UnsupportedFormat = unchecked((int)0x80040064);
     private const int UnsupportedMedium = unchecked((int)0x80040069);
@@ -16,14 +17,17 @@ internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipE
     [DllImport("shlwapi.dll")]
     private static extern nint SHCreateMemStream(byte[] bytes, uint length);
 
-    private readonly (FORMATETC Descriptor, byte[] Bytes)[] items = Describe(formats, entry);
+    private readonly (FORMATETC Descriptor, byte[] Bytes, bool IsPayload)[] items = Describe(formats, entry, restore);
 
-    private static (FORMATETC, byte[])[] Describe(IEnumerable<ClipFormat> formats, ClipEntry value)
+    internal long LastRead { get; private set; }
+
+    private static (FORMATETC, byte[], bool)[] Describe(IEnumerable<ClipFormat> formats, ClipEntry? value, bool restore)
     {
         var data = formats.Select(format => (ClipboardFormats.Request(format.NativeId, format.Index,
-            format.Index >= 0 ? Media : TYMED.TYMED_HGLOBAL), format.Data));
-        if (value.Formats.Any(format => format.Kind == ClipKind.Image))
-            data = data.Append((ClipboardFormats.Request(ClipboardFormats.Bitmap, -1, TYMED.TYMED_GDI), []));
+            restore || format.Index >= 0 ? Media : TYMED.TYMED_HGLOBAL), format.Data,
+            ClipboardFormats.IsPastePayload(format.Name)));
+        if (value?.Formats.Any(format => format.Kind == ClipKind.Image) == true)
+            data = data.Append((ClipboardFormats.Request(ClipboardFormats.Bitmap, -1, TYMED.TYMED_GDI), [], true));
         return data.ToArray();
     }
 
@@ -39,10 +43,11 @@ internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipE
 
         if (accepted == TYMED.TYMED_GDI)
         {
-            nint handle = ClipboardFormats.CreateBitmap(entry);
+            nint handle = ClipboardFormats.CreateBitmap(entry!);
             if (handle == 0)
                 throw new COMException(null, UnsupportedFormat);
             medium = new STGMEDIUM { tymed = TYMED.TYMED_GDI, unionmember = handle };
+            RecordRead(index);
             return;
         }
 
@@ -57,10 +62,18 @@ internal sealed class ClipboardDataObject(IEnumerable<ClipFormat> formats, ClipE
                 throw new OutOfMemoryException();
             medium.tymed = TYMED.TYMED_ISTREAM;
             medium.unionmember = pointer;
+            RecordRead(index);
             return;
         }
         medium.tymed = TYMED.TYMED_HGLOBAL;
         medium.unionmember = Allocate(bytes);
+        RecordRead(index);
+    }
+
+    private void RecordRead(int index)
+    {
+        if (trackReads && items[index].IsPayload)
+            LastRead = Environment.TickCount64;
     }
 
     public int QueryGetData(ref FORMATETC format)

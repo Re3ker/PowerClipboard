@@ -175,7 +175,9 @@ public partial class App : Application
         applyingPaste = true;
         try
         {
-            if (menu.KeepOpen && Options.PasteOnSelect)
+            bool copy = Options.CopyOnSelect;
+            bool paste = Options.PasteOnSelect;
+            if (menu.KeepOpen && paste)
             {
                 var previous = menu.SearchTarget;
                 target = previous ?? PasteTarget.Capture(WindowsNative.GetForegroundWindow());
@@ -192,19 +194,20 @@ public partial class App : Application
             }
 
             ClipFormat[]? imageFile = null;
-            if (entry.Kind == ClipKind.Image && !sourceHasTextFocus && Options.PasteOnSelect && target is not null &&
+            if (entry.Kind == ClipKind.Image && !sourceHasTextFocus && paste && target is not null &&
                 (target.HasFocus() || menu.SearchTarget?.Window == target.Window) && !target.HasTextFocus(field))
             {
                 imageFile = await Task.Run(() => ClipboardFormats.ImageFile(entry));
                 if (closing || popup != menu)
                     return;
-                if (!Options.PasteOnSelect || !(target.HasFocus() || menu.SearchTarget?.Window == target.Window))
+                if (!(target.HasFocus() || menu.SearchTarget?.Window == target.Window))
                     imageFile = null;
             }
 
             try
             {
-                ClipboardFormats.Replay(entry, imageFile);
+                if (copy)
+                    ClipboardFormats.Replay(entry, imageFile);
             }
             catch (ExternalException)
             {
@@ -212,7 +215,7 @@ public partial class App : Application
                 return;
             }
 
-            if (!Options.PasteOnSelect || target is null)
+            if (!paste || target is null)
             {
                 if (!menu.KeepOpen)
                     menu.Close();
@@ -222,7 +225,7 @@ public partial class App : Application
             // The popup only takes focus when the user explicitly opens the search.
             if (menu.SearchTarget?.Window == target.Window)
                 WindowsNative.SetForegroundWindow(target.Window);
-            if (!menu.KeepOpen)
+            if (copy && !menu.KeepOpen)
                 menu.Close();
 
             await Task.Yield();
@@ -243,15 +246,49 @@ public partial class App : Application
                             current?.Identity is { } focusedIdentity && !identity.SequenceEqual(focusedIdentity))
                             return;
                     }
-                    if (!closing && target.HasFocus() && ClipboardFormats.IsReplayCurrent() &&
+                    if (!closing && target.HasFocus() &&
                         WindowsNative.GetModifiers() == Modifiers.None)
-                        WindowsNative.SendPaste();
+                    {
+                        if (!copy)
+                            await PasteWithoutCopy(menu, entry, imageFile, target);
+                        else if (ClipboardFormats.IsReplayCurrent())
+                            WindowsNative.SendPaste();
+                    }
                     return;
                 }
                 await Task.Delay(25);
             }
         }
         finally { applyingPaste = false; }
+    }
+
+    private async Task PasteWithoutCopy(ClipboardPopup menu, ClipEntry entry, ClipFormat[]? imageFile, PasteTarget target)
+    {
+        ClipboardFormats.TemporaryPaste temporary;
+        try { temporary = ClipboardFormats.BeginTemporaryPaste(entry, imageFile); }
+        catch (Exception error) when (error is ExternalException or InvalidDataException or ArgumentException or
+            InvalidOperationException or OutOfMemoryException or NotSupportedException)
+        {
+            if (popup == menu)
+                menu.ShowError(Localizer.Get("ClipboardPreserveFailed"));
+            return;
+        }
+
+        try
+        {
+            if (!closing && target.HasFocus() && WindowsNative.GetModifiers() == Modifiers.None &&
+                WindowsNative.SendPaste())
+            {
+                if (!menu.KeepOpen && popup == menu)
+                    menu.Close();
+                await temporary.WaitForPaste();
+            }
+        }
+        finally
+        {
+            for (int attempt = 0; !temporary.Restore() && attempt < 20 && !closing; attempt++)
+                await Task.Delay(50);
+        }
     }
 
     internal string? SaveOptions(Settings value, bool autoStart)

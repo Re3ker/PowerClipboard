@@ -15,7 +15,8 @@
   <data name="OnSelection" xml:space="preserve"><value>When selecting</value></data>
   <data name="CopyOnSelect" xml:space="preserve"><value>Copy to clipboard</value></data>
   <data name="PasteOnSelect" xml:space="preserve"><value>Paste directly</value></data>
-  <data name="PasteHint" xml:space="preserve"><value>The selected item stays on the clipboard after pasting.</value></data>
+  <data name="PasteHint" xml:space="preserve"><value>Turn off Copy to clipboard to keep the previous clipboard contents when pasting.</value></data>
+  <data name="ClipboardPreserveFailed" xml:space="preserve"><value>Could not preserve the current clipboard. Nothing was pasted.</value></data>
   <data name="CaptureFormats" xml:space="preserve"><value>Capture formats</value></data>
   <data name="Text" xml:space="preserve"><value>Text</value></data>
   <data name="Images" xml:space="preserve"><value>Images</value></data>

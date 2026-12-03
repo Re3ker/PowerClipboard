@@ -2,7 +2,7 @@
     <Package Name="PowerClipboard" Manufacturer="PowerClipboard" Version="$(AppVersion)"
              UpgradeCode="3416ABAD-4D77-45F0-9F94-C4D8102196C9" Scope="perUser" InstallerVersion="500">
         <MajorUpgrade Schedule="afterInstallInitialize"
-                      DowngradeErrorMessage="Eine neuere Version von PowerClipboard ist bereits installiert."/>
+                      DowngradeErrorMessage="A newer version of PowerClipboard is already installed."/>
         <MediaTemplate EmbedCab="yes"/>
         <Property Id="ACTUALWINDOWSBUILD" Secure="yes">
             <RegistrySearch Id="ReadWindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
@@ -11,6 +11,11 @@
         <Property Id="SAVEDINSTALLFOLDER" Secure="yes">
             <RegistrySearch Id="ReadInstallFolder" Root="HKCU" Key="Software\PowerClipboard\Installer"
                             Name="InstallFolder" Type="raw" Bitness="always64"/>
+        </Property>
+        <Property Id="CREATEDESKTOPSHORTCUT" Value="1" Secure="yes"/>
+        <Property Id="HAD_DESKTOP_SHORTCUT" Secure="yes">
+            <RegistrySearch Id="ReadDesktopShortcut" Root="HKCU" Key="Software\PowerClipboard\Installer"
+                            Name="DesktopShortcut" Type="raw" Bitness="always64"/>
         </Property>
         <SetProperty Id="INSTALLFOLDER" Value="[SAVEDINSTALLFOLDER]" Before="CostFinalize" Sequence="both"
                      Condition="SAVEDINSTALLFOLDER AND NOT INSTALLFOLDER"/>
@@ -37,15 +42,84 @@
             </Component>
         </StandardDirectory>
 
+        <StandardDirectory Id="DesktopFolder">
+            <Component Id="DesktopShortcut" Guid="*"
+                       Condition='CREATEDESKTOPSHORTCUT = "1" AND (UILevel &gt;= 5 OR NOT WIX_UPGRADE_DETECTED OR HAD_DESKTOP_SHORTCUT)'>
+                <Shortcut Id="DesktopPowerClipboard" Name="PowerClipboard" Target="[#PowerClipboardExe]"
+                          WorkingDirectory="INSTALLFOLDER" Icon="PowerClipboardIcon"/>
+                <RegistryValue Root="HKCU" Key="Software\PowerClipboard\Installer" Name="DesktopShortcut"
+                               Type="integer" Value="1" KeyPath="yes"/>
+            </Component>
+        </StandardDirectory>
+
         <CustomAction Id="RemovePowerClipboardAutoStart" FileRef="PowerClipboardExe" ExeCommand="--remove-autostart"
                       Execute="deferred" Impersonate="yes" Return="ignore"/>
+        <CustomAction Id="LaunchPowerClipboard" FileRef="PowerClipboardExe" ExeCommand=""
+                      Impersonate="yes" Return="asyncNoWait"/>
         <InstallExecuteSequence>
             <Custom Action="RemovePowerClipboardAutoStart" Before="RemoveFiles"
                     Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE'/>
         </InstallExecuteSequence>
 
+        <UI>
+            <TextStyle Id="SetupTitle" FaceName="Segoe UI" Size="14" Bold="yes"/>
+            <TextStyle Id="SetupText" FaceName="Segoe UI" Size="9"/>
+            <Property Id="DefaultUIFont" Value="SetupText"/>
+            <Dialog Id="SetupOptions" Width="350" Height="196" Title="PowerClipboard Setup">
+                <Control Id="Heading" Type="Text" X="16" Y="14" Width="318" Height="23"
+                         Text="{\SetupTitle}Install PowerClipboard"/>
+                <Control Id="Intro" Type="Text" X="16" Y="49" Width="318" Height="27"
+                         Text="PowerClipboard will be installed for your Windows account."/>
+                <Control Id="Desktop" Type="CheckBox" X="16" Y="88" Width="318" Height="18"
+                         Property="CREATEDESKTOPSHORTCUT" CheckBoxValue="1" Text="Create a desktop shortcut"/>
+                <Control Id="Install" Type="PushButton" X="186" Y="164" Width="70" Height="19" Default="yes" Text="Install">
+                    <Publish Event="EndDialog" Value="Return"/>
+                </Control>
+                <Control Id="Cancel" Type="PushButton" X="264" Y="164" Width="70" Height="19" Cancel="yes" Text="Cancel">
+                    <Publish Event="EndDialog" Value="Exit"/>
+                </Control>
+            </Dialog>
+            <Dialog Id="SetupProgress" Width="350" Height="116" Title="PowerClipboard Setup" Modeless="yes">
+                <Control Id="Heading" Type="Text" X="16" Y="14" Width="318" Height="23"
+                         Text="{\SetupTitle}Installing PowerClipboard" TabSkip="no"/>
+                <Control Id="ProgressBar" Type="ProgressBar" X="16" Y="63" Width="318" Height="11" ProgressBlocks="yes">
+                    <Subscribe Event="SetProgress" Attribute="Progress"/>
+                </Control>
+            </Dialog>
+            <Dialog Id="SetupComplete" Width="350" Height="196" Title="PowerClipboard Setup">
+                <Control Id="Heading" Type="Text" X="16" Y="14" Width="318" Height="24"
+                         Text="{\SetupTitle}Installation complete"/>
+                <Control Id="Summary" Type="Text" X="16" Y="49" Width="318" Height="27"
+                         Text="PowerClipboard is ready. You can also open it from the Start menu."/>
+                <Control Id="Launch" Type="CheckBox" X="16" Y="88" Width="318" Height="18"
+                         Property="LAUNCHPOWERCLIPBOARD" CheckBoxValue="1" Text="Launch PowerClipboard now"/>
+                <Control Id="Finish" Type="PushButton" X="264" Y="164" Width="70" Height="19"
+                         Default="yes" Cancel="yes" Text="Finish">
+                    <Publish Event="DoAction" Value="LaunchPowerClipboard" Order="1" Condition='LAUNCHPOWERCLIPBOARD = "1"'/>
+                    <Publish Event="EndDialog" Value="Return" Order="2"/>
+                </Control>
+            </Dialog>
+            <Dialog Id="SetupFailed" Width="350" Height="150" Title="PowerClipboard Setup">
+                <Control Id="Heading" Type="Text" X="16" Y="14" Width="318" Height="24"
+                         Text="{\SetupTitle}Installation could not finish"/>
+                <Control Id="Summary" Type="Text" X="16" Y="49" Width="318" Height="29"
+                         Text="Windows Installer reported an error. PowerClipboard setup did not complete."/>
+                <Control Id="Close" Type="PushButton" X="264" Y="118" Width="70" Height="19"
+                         Default="yes" Cancel="yes" Text="Close">
+                    <Publish Event="EndDialog" Value="Exit"/>
+                </Control>
+            </Dialog>
+            <InstallUISequence>
+                <Show Dialog="SetupOptions" Before="CostInitialize" Condition="NOT Installed AND NOT RESUME"/>
+                <Show Dialog="SetupProgress" Before="ExecuteAction" Condition="NOT Installed OR NOT REMOVE"/>
+                <Show Dialog="SetupComplete" OnExit="success" Condition="NOT REMOVE"/>
+                <Show Dialog="SetupFailed" OnExit="error"/>
+            </InstallUISequence>
+        </UI>
+
         <Feature Id="PowerClipboard">
             <ComponentRef Id="StartMenu"/>
+            <ComponentRef Id="DesktopShortcut"/>
             <ComponentGroupRef Id="ApplicationFiles"/>
         </Feature>
     </Package>

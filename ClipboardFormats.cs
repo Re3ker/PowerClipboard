@@ -77,7 +77,7 @@ internal static partial class ClipboardFormats
     [DllImport("ole32.dll")]
     private static extern int OleGetClipboard(out ComDataObject? value);
     [DllImport("ole32.dll")]
-    private static extern int OleSetClipboard([MarshalAs(UnmanagedType.Interface)] ComDataObject value);
+    private static extern int OleSetClipboard([MarshalAs(UnmanagedType.Interface)] ComDataObject? value);
     [DllImport("ole32.dll")]
     private static extern int OleIsCurrentClipboard([MarshalAs(UnmanagedType.Interface)] ComDataObject value);
     [DllImport("ole32.dll")]
@@ -101,22 +101,33 @@ internal static partial class ClipboardFormats
     internal static ushort Register(string name) => (ushort)RegisterClipboardFormat(name);
 
     private static ComDataObject? currentReplay;
+    private static TemporaryPaste? currentTemporaryPaste;
 
     internal static void Replay(ClipEntry entry, ClipFormat[]? imageFile = null)
+    {
+        var data = CreateReplay(entry, imageFile, temporary: false);
+        Marshal.ThrowExceptionForHR(OleSetClipboard(data));
+        currentReplay = data;
+    }
+
+    private static ClipboardDataObject CreateReplay(ClipEntry entry, ClipFormat[]? imageFile, bool temporary)
     {
         var formats = entry.Formats.AsEnumerable();
         if (imageFile is not null)
             formats = formats.Concat(imageFile);
         if (imageFile is not null || entry.Formats.Any(format => format.Kind == ClipKind.Files))
             formats = formats.Append(new ClipFormat(0, "Preferred DropEffect", -1, ClipKind.Files, [1, 0, 0, 0]));
-        var marker = new ClipFormat(0, PowerClipboardMarker, -1, ClipKind.Other, ReplayId);
-        var data = new ClipboardDataObject(formats.Append(marker), entry);
-        Marshal.ThrowExceptionForHR(OleSetClipboard(data));
-        currentReplay = data;
+        if (temporary)
+            formats = formats.Append(new ClipFormat(0, ExcludeFromMonitoring, -1, ClipKind.Other, [1, 0, 0, 0]));
+        return new ClipboardDataObject(formats.Append(ReplayMarker()), entry, trackReads: temporary);
     }
+
+    private static ClipFormat ReplayMarker() => new(0, PowerClipboardMarker, -1, ClipKind.Other, ReplayId);
+    internal static bool IsPastePayload(string? name) => name is not (PowerClipboardMarker or ExcludeFromMonitoring);
 
     internal static void FlushReplay()
     {
+        currentTemporaryPaste?.Restore();
         if (currentReplay is not null && OleIsCurrentClipboard(currentReplay) == 0)
             OleFlushClipboard();
         currentReplay = null;
@@ -124,6 +135,50 @@ internal static partial class ClipboardFormats
 
     internal static bool IsReplayCurrent() =>
         currentReplay is not null && OleIsCurrentClipboard(currentReplay) == 0;
+
+    internal static TemporaryPaste BeginTemporaryPaste(ClipEntry entry, ClipFormat[]? imageFile)
+    {
+        if (currentTemporaryPaste?.Restore() == false)
+            throw new COMException(null, ClipboardBusy);
+        var sequence = WindowsNative.GetClipboardSequenceNumber();
+        var original = Snapshot();
+        var data = CreateReplay(entry, imageFile, temporary: true);
+        if (WindowsNative.GetClipboardSequenceNumber() != sequence)
+            throw new COMException(null, ClipboardBusy);
+
+        Marshal.ThrowExceptionForHR(OleSetClipboard(data));
+        return currentTemporaryPaste = new TemporaryPaste(data, original);
+    }
+
+    internal sealed class TemporaryPaste(ClipboardDataObject temporary, ClipboardDataObject? original)
+    {
+        internal async Task WaitForPaste()
+        {
+            long start = Environment.TickCount64;
+            while (OleIsCurrentClipboard(temporary) == 0)
+            {
+                var now = Environment.TickCount64;
+                var lastRead = temporary.LastRead;
+                if (now - start >= 1500 ||
+                    (lastRead != 0 && now - start >= 250 && now - lastRead >= 180))
+                    return;
+                await Task.Delay(30);
+            }
+        }
+
+        internal bool Restore()
+        {
+            // A newer copy belongs to the user. Only replace our own temporary clipboard contents.
+            int current = OleIsCurrentClipboard(temporary);
+            if (current < 0 || current == 0 && OleSetClipboard(original) < 0)
+                return false;
+            if (current == 0)
+                currentReplay = original;
+            if (ReferenceEquals(currentTemporaryPaste, this))
+                currentTemporaryPaste = null;
+            return true;
+        }
+    }
 
     internal static ClipEntry? Capture(Settings settings)
     {
@@ -211,7 +266,7 @@ internal static partial class ClipboardFormats
     private static byte[]? ReadNamed(ComDataObject clipboard, string name, int limit) =>
         Read(clipboard, Request(Register(name), -1, TYMED.TYMED_HGLOBAL), limit);
 
-    private static List<ClipFormat> ReadFormats(ComDataObject clipboard, Settings settings, out List<string> fileNames)
+    private static List<FORMATETC> AvailableFormats(ComDataObject clipboard, bool snapshot = false)
     {
         var available = new List<FORMATETC>();
         var enumerator = clipboard.EnumFormatEtc(DATADIR.DATADIR_GET);
@@ -224,10 +279,20 @@ internal static partial class ClipboardFormats
                 if (buffer[0].ptd != 0)
                 {
                     Marshal.FreeCoTaskMem(buffer[0].ptd);
+                    if (snapshot)
+                        throw new InvalidDataException();
                     continue;
                 }
                 if (buffer[0].dwAspect == DVASPECT.DVASPECT_CONTENT)
                     available.Add(buffer[0]);
+                else if (snapshot)
+                    throw new InvalidDataException();
+            }
+            if (snapshot && enumerator.Next(1, buffer, fetched) == 0)
+            {
+                if (buffer[0].ptd != 0)
+                    Marshal.FreeCoTaskMem(buffer[0].ptd);
+                throw new InvalidDataException();
             }
         }
         finally
@@ -235,7 +300,83 @@ internal static partial class ClipboardFormats
             if (Marshal.IsComObject(enumerator))
                 Marshal.ReleaseComObject(enumerator);
         }
+        return available;
+    }
 
+    private static ClipboardDataObject? Snapshot()
+    {
+        Marshal.ThrowExceptionForHR(OleGetClipboard(out var clipboard));
+        if (clipboard is null)
+            return null;
+
+        try { return ReadSnapshot(clipboard); }
+        finally
+        {
+            if (Marshal.IsComObject(clipboard))
+                Marshal.ReleaseComObject(clipboard);
+        }
+    }
+
+    private static ClipboardDataObject? ReadSnapshot(ComDataObject clipboard)
+    {
+        var available = AvailableFormats(clipboard, snapshot: true);
+        var formats = new List<ClipFormat>();
+        int remaining = EntryByteLimit;
+        bool bitmap = false;
+        foreach (var descriptor in available.OrderBy(format =>
+                     IsNamed(FormatName((ushort)format.cfFormat), "FileContents")))
+        {
+            ushort id = (ushort)descriptor.cfFormat;
+            string? name = FormatName(id);
+            if (IsNamed(name, PowerClipboardMarker, "Ole Private Data", "DataObject"))
+                continue;
+            if (id == Bitmap)
+            {
+                bitmap = true;
+                continue;
+            }
+            if (IsNamed(name, "FileContents") && descriptor.lindex < 0)
+            {
+                int count = formats.Where(format => IsFileGroup(format.Name))
+                    .Select(format => ReadFileGroup(format).Count).DefaultIfEmpty(0).Max();
+                if (count == 0)
+                    throw new InvalidDataException();
+                for (int index = 0; index < count; index++)
+                    ReadFormat(id, name, index);
+            }
+            else
+                ReadFormat(id, name, descriptor.lindex);
+        }
+        if (bitmap && !formats.Any(format => format.Id is Dib or DibV5))
+            ReadFormat(Dib, null, -1);
+
+        var entry = bitmap ? new ClipEntry(DateTimeOffset.Now, "", ClipKind.Image, formats.ToArray(), 0) : null;
+        if (bitmap)
+        {
+            nint handle = CreateBitmap(entry!);
+            if (handle == 0)
+                throw new InvalidDataException();
+            DeleteObject(handle);
+        }
+        return formats.Count == 0 ? null : new ClipboardDataObject(formats.Append(ReplayMarker()), entry, restore: true);
+
+        void ReadFormat(ushort id, string? name, int index)
+        {
+            if (formats.Any(format => format.Id == id && format.Index == index))
+                return;
+            if (id is 3 or 9 or 14 or 0x80 or 0x81 or 0x82 or 0x83 or 0x8E || id >= 0x0200 && name is null)
+                throw new InvalidDataException();
+            byte[] bytes = Read(clipboard, Request(id, index, TYMED.TYMED_HGLOBAL), remaining) ??
+                Read(clipboard, Request(id, index, TYMED.TYMED_ISTREAM), remaining) ??
+                throw new InvalidDataException();
+            formats.Add(new ClipFormat(id, name, index, Classify(id, name), bytes));
+            remaining -= bytes.Length;
+        }
+    }
+
+    private static List<ClipFormat> ReadFormats(ComDataObject clipboard, Settings settings, out List<string> fileNames)
+    {
+        var available = AvailableFormats(clipboard);
         if (settings.Text && !available.Any(format => (ushort)format.cfFormat == UnicodeText))
             available.Add(Request(UnicodeText, -1, TYMED.TYMED_HGLOBAL));
         if (settings.Images && available.Any(format => (ushort)format.cfFormat == Bitmap) &&
