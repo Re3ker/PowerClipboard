@@ -75,7 +75,7 @@ On Windows, use the .NET 10 SDK, PowerShell 7, and WiX 6.
 
 ```powershell
 dotnet tool install wix --tool-path artifacts/tools/wix --version 6.0.2
-.\installer\Build-Installer.ps1 -Version 0.1.9
+.\installer\Build-Installer.ps1 -Version 0.1.10
 ```
 
 Use `-WixPath` to point to an existing WiX installation and `-RuntimeVersion` to select the .NET 10 patch release. The setup, ZIP, and their SHA-256 checksum files are written to `artifacts\release`. The packaged .NET notices are under `Licenses`.

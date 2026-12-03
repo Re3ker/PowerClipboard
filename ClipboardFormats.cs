@@ -74,6 +74,8 @@ internal static partial class ClipboardFormats
     private static extern bool IsClipboardFormatAvailable(uint format);
     [DllImport("user32.dll")]
     private static extern nint GetClipboardData(uint format);
+    [DllImport("user32.dll")]
+    private static extern int CountClipboardFormats();
     [DllImport("ole32.dll")]
     private static extern int OleGetClipboard(out ComDataObject? value);
     [DllImport("ole32.dll")]
@@ -173,7 +175,12 @@ internal static partial class ClipboardFormats
             if (current < 0 || current == 0 && OleSetClipboard(original) < 0)
                 return false;
             if (current == 0)
+            {
                 currentReplay = original;
+                // Materialize ordinary clipboard formats for native readers and apps that paste after we exit.
+                if (original?.CanFlush == true && OleIsCurrentClipboard(original) == 0 && OleFlushClipboard() == 0)
+                    currentReplay = null;
+            }
             if (ReferenceEquals(currentTemporaryPaste, this))
                 currentTemporaryPaste = null;
             return true;
@@ -306,13 +313,14 @@ internal static partial class ClipboardFormats
     private static ClipboardDataObject? Snapshot()
     {
         Marshal.ThrowExceptionForHR(OleGetClipboard(out var clipboard));
-        if (clipboard is null)
-            return null;
-
-        try { return ReadSnapshot(clipboard); }
+        try
+        {
+            var snapshot = clipboard is null ? null : ReadSnapshot(clipboard);
+            return snapshot is null && CountClipboardFormats() != 0 ? throw new InvalidDataException() : snapshot;
+        }
         finally
         {
-            if (Marshal.IsComObject(clipboard))
+            if (clipboard is not null && Marshal.IsComObject(clipboard))
                 Marshal.ReleaseComObject(clipboard);
         }
     }
@@ -321,6 +329,7 @@ internal static partial class ClipboardFormats
     {
         var available = AvailableFormats(clipboard, snapshot: true);
         var formats = new List<ClipFormat>();
+        var restoredMedia = new Dictionary<(ushort Id, int Index), TYMED>();
         int remaining = EntryByteLimit;
         bool bitmap = false;
         foreach (var descriptor in available.OrderBy(format =>
@@ -358,7 +367,8 @@ internal static partial class ClipboardFormats
                 throw new InvalidDataException();
             DeleteObject(handle);
         }
-        return formats.Count == 0 ? null : new ClipboardDataObject(formats.Append(ReplayMarker()), entry, restore: true);
+        return formats.Count == 0 ? null :
+            new ClipboardDataObject(formats.Append(ReplayMarker()), entry, restoredMedia: restoredMedia);
 
         void ReadFormat(ushort id, string? name, int index)
         {
@@ -366,10 +376,15 @@ internal static partial class ClipboardFormats
                 return;
             if (id is 3 or 9 or 14 or 0x80 or 0x81 or 0x82 or 0x83 or 0x8E || id >= 0x0200 && name is null)
                 throw new InvalidDataException();
-            byte[] bytes = Read(clipboard, Request(id, index, TYMED.TYMED_HGLOBAL), remaining) ??
-                Read(clipboard, Request(id, index, TYMED.TYMED_ISTREAM), remaining) ??
-                throw new InvalidDataException();
+            var medium = TYMED.TYMED_HGLOBAL;
+            var bytes = Read(clipboard, Request(id, index, medium), remaining);
+            if (bytes is null)
+            {
+                medium = TYMED.TYMED_ISTREAM;
+                bytes = Read(clipboard, Request(id, index, medium), remaining) ?? throw new InvalidDataException();
+            }
             formats.Add(new ClipFormat(id, name, index, Classify(id, name), bytes));
+            restoredMedia.Add((id, index), medium);
             remaining -= bytes.Length;
         }
     }
